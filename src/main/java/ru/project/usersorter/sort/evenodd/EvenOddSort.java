@@ -41,6 +41,10 @@ public class EvenOddSort implements SortStrategy<User> {
             CustomList<User> data,
             Comparator<? super User> comparator
     ) {
+
+        if (data.size() < 2) {
+            return;
+        }
         CustomList<User> evenUsers = new CustomList<>();
 
         for (User user:data){
@@ -49,8 +53,12 @@ public class EvenOddSort implements SortStrategy<User> {
                 evenUsers.add(user);
             }
         }
-        inner.sort(evenUsers, comparator);
 
+        if (evenUsers.size() < 2){
+            return;
+        }
+
+        inner.sort(evenUsers, comparator);
         int evenIndex = 0;
 
         for ( int i = 0; i < data.size(); i++){
