@@ -42,6 +42,9 @@ public class ValidatorTest {
     @Test
     void shouldRejectInvalidEmail() {
         assertThrows(IllegalArgumentException.class,
+                () -> Validator.validateEmail(null));
+
+        assertThrows(IllegalArgumentException.class,
                 () -> Validator.validateEmail("invalid-email"));
     }
 }

@@ -40,6 +40,14 @@ public class ComparatorTest {
     }
 
     @Test
+    void shouldThrowExceptionForNullField() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> UserComparators.by(null)
+        );
+    }
+
+    @Test
     void shouldReturnCorrectComparatorByField() {
         assertSame(UserComparators.BY_ID,
                 UserComparators.by(UserField.ID));
