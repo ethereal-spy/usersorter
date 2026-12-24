@@ -47,5 +47,17 @@ public class ValidatorTest {
         assertThrows(IllegalArgumentException.class,
                 () -> Validator.validateEmail("invalid-email"));
     }
+
+    @Test
+    void shouldRejectBlankName() {
+        assertThrows(IllegalArgumentException.class,
+                () -> Validator.validateName(" "));
+    }
+
+    @Test
+    void shouldRejectNameWithOnlyHyphens() {
+        assertThrows(IllegalArgumentException.class,
+                () -> Validator.validateName("---"));
+    }
 }
 
