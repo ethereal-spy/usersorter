@@ -25,7 +25,8 @@ public class EvenOddSort implements SortStrategy<User> {
             SortStrategy<User> inner,
             ToIntFunction<User> extractor
     ) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        this.inner = inner;
+        this.extractor = extractor;
     }
 
     /**
@@ -40,6 +41,14 @@ public class EvenOddSort implements SortStrategy<User> {
             CustomList<User> data,
             Comparator<? super User> comparator
     ) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        CustomList<User> evenUsers = new CustomList<>();
+
+        for (User user:data){
+            int id = extractor.applyAsInt(user);
+            if (id % 2 == 0){
+                evenUsers.add(user);
+            }
+        }
+
     }
 }
