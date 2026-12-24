@@ -7,19 +7,19 @@ package ru.project.usersorter.validation;
 public class Validator {
 
     /**
-     * проверяет id: целое, в диапазоне 1-100000
+     * проверяет id: целое, в диапазоне 1-1000000
      *
      * @throws IllegalArgumentException, если id вне диапазона
      */
 
     public static void validateId(int id) {
-        if ((id < 1) || (id > 100000)) {
-            throw new IllegalArgumentException("недопустимый id, допустимый диапазон 1-100000");
+        if ((id < 1) || (id > 1000000)) {
+            throw new IllegalArgumentException("недопустимый id, допустимый диапазон 1-1000000");
         }
     }
 
     /**
-     * проверяет name: не пустое, длина строки 2-100 символов, содержит буквы кир.
+     * проверяет name: не пустое, длина строки 2-50 символов, содержит буквы кир.
      *
      * @throws IllegalArgumentException, если name некорректно
      */
@@ -28,8 +28,8 @@ public class Validator {
         if (name == null) {
             throw new IllegalArgumentException("имя не может быть пустое");
         }
-        if ((name.length() < 2) || (name.length() > 100)) {
-            throw new IllegalArgumentException("недопустимая длина имени, допустимая длина 2-100 символов");
+        if ((name.length() < 2) || (name.length() > 50)) {
+            throw new IllegalArgumentException("недопустимая длина имени, допустимая длина 2-50 символов");
         }
         if (!name.matches("^[а-яА-ЯёЁ]+$")) {
             throw new IllegalArgumentException("имя содержит недопустимые символы, допустимы русские буквы: а-я, А-Я, ёЁ");
