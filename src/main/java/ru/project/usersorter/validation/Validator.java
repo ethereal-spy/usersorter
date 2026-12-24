@@ -19,7 +19,7 @@ public class Validator {
     }
 
     /**
-     * проверяет name: не пустое, длина строки 2-50 символов, содержит буквы кир.
+     * проверяет name: не пустое, длина строки 2-50 символов, содержит буквы (кир. и лат.), пробел и дефис
      *
      * @throws IllegalArgumentException, если name некорректно
      */
@@ -31,8 +31,8 @@ public class Validator {
         if ((name.length() < 2) || (name.length() > 50)) {
             throw new IllegalArgumentException("недопустимая длина имени, допустимая длина 2-50 символов");
         }
-        if (!name.matches("^[а-яА-ЯёЁ]+$")) {
-            throw new IllegalArgumentException("имя содержит недопустимые символы, допустимы русские буквы: а-я, А-Я, ёЁ");
+        if (!name.matches("^[A-Za-zА-Яа-яЁё -]+$")) {
+            throw new IllegalArgumentException("имя содержит недопустимые символы, допустимы: буквы (кир. и лат.), пробел и дефис");
         }
     }
 
@@ -49,8 +49,8 @@ public class Validator {
         if (email.length() > 254) {
             throw new IllegalArgumentException("недопустимая длина email, допустимая длина 5-254 символа");
         }
-        if (!email.matches("^[a-z0-9_]+(\\.[a-z0-9_]+)*@[a-z0-9]+(\\.[a-z0-9]+)$")) {
-            throw new IllegalArgumentException("email содержит недопустимые символы, допустимы: a-z, 0-9, _, ., @");
+        if (!email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            throw new IllegalArgumentException("email содержит недопустимые символы, допустимы: a-z, 0-9, _, ., @, %, -");
         }
     }
 }
