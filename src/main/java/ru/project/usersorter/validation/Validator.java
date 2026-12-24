@@ -25,8 +25,11 @@ public class Validator {
      */
 
     public static void validateName(String name) {
-        if (name == null) {
+        if ((name == null) || name.isBlank()) {
             throw new IllegalArgumentException("имя не может быть пустое");
+        }
+        if (name.matches("^-+$")) {
+            throw new IllegalArgumentException("имя не может состоять только из дефисов");
         }
         if ((name.length() < 2) || (name.length() > 50)) {
             throw new IllegalArgumentException("недопустимая длина имени, допустимая длина 2-50 символов");
@@ -47,7 +50,7 @@ public class Validator {
             throw new IllegalArgumentException("email не может быть пустой");
         }
         if (email.length() > 254) {
-            throw new IllegalArgumentException("недопустимая длина email, допустимая длина 5-254 символа");
+            throw new IllegalArgumentException("недопустимая длина email, допустимая длина 6-254 символа");
         }
         if (!email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
             throw new IllegalArgumentException("email содержит недопустимые символы, допустимы: a-z, 0-9, _, ., @, %, -");
