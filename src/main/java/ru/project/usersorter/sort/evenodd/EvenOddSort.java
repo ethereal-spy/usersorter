@@ -49,6 +49,16 @@ public class EvenOddSort implements SortStrategy<User> {
                 evenUsers.add(user);
             }
         }
+        inner.sort(evenUsers, comparator);
+
+        int evenIndex = 0;
+
+        for ( int i = 0; i < data.size(); i++){
+            if (extractor.applyAsInt(data.get(i)) % 2 == 0){
+                data.set(i,evenUsers.get(evenIndex));
+                evenIndex++;
+            }
+        }
 
     }
 }
