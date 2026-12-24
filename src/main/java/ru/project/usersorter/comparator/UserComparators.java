@@ -5,7 +5,9 @@ import ru.project.usersorter.model.UserField;
 
 import java.util.Comparator;
 
-/** Компараторы для сортировки пользователей по полям id, name, email. */
+/**
+ * Компараторы для сортировки пользователей по полям id, name, email.
+ */
 
 public class UserComparators {
 
@@ -15,11 +17,20 @@ public class UserComparators {
 
     /**
      * Возвращает компаратор по полю.
+     *
      * @param field поле (ID, NAME, EMAIL)
      * @return компаратор
      */
 
     public static Comparator<User> by(UserField field) {
-        throw new UnsupportedOperationException("not implemented yet");
+        if (field == null) {
+            throw new IllegalArgumentException("Поле не может быть пустым");
+        }
+        return switch (field) {
+            case ID -> BY_ID;
+            case NAME -> BY_NAME;
+            case EMAIL -> BY_EMAIL;
+        };
     }
 }
+
