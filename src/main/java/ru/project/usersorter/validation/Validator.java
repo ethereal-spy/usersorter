@@ -14,7 +14,7 @@ public class Validator {
 
     public static void validateId(int id) {
         if ((id < 1) || (id > 100000)) {
-            throw new IllegalArgumentException("недопустимый id");
+            throw new IllegalArgumentException("недопустимый id, допустимый диапазон 1-100000");
         }
     }
 
@@ -29,10 +29,10 @@ public class Validator {
             throw new IllegalArgumentException("имя не может быть пустое");
         }
         if ((name.length() < 2) || (name.length() > 100)) {
-            throw new IllegalArgumentException("недопустимая длина имени");
+            throw new IllegalArgumentException("недопустимая длина имени, допустимая длина 2-100 символов");
         }
         if (!name.matches("^[а-яА-ЯёЁ]+$")) {
-            throw new IllegalArgumentException("имя содержит недопустимые символы");
+            throw new IllegalArgumentException("имя содержит недопустимые символы, допустимы русские буквы: а-я, А-Я, ёЁ");
         }
     }
 
@@ -47,10 +47,10 @@ public class Validator {
             throw new IllegalArgumentException("email не может быть пустой");
         }
         if (email.length() > 254) {
-            throw new IllegalArgumentException("недопустимая длина email");
+            throw new IllegalArgumentException("недопустимая длина email, допустимая длина 5-254 символа");
         }
         if (!email.matches("^[a-z0-9_]+(\\.[a-z0-9_]+)*@[a-z0-9]+(\\.[a-z0-9]+)$")) {
-            throw new IllegalArgumentException("email содержит недопустимые символы");
+            throw new IllegalArgumentException("email содержит недопустимые символы, допустимы: a-z, 0-9, _, ., @");
         }
     }
 }
