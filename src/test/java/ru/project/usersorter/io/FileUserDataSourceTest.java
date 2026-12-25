@@ -1,0 +1,73 @@
+package ru.project.usersorter.io;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import ru.project.usersorter.collection.CustomList;
+import ru.project.usersorter.model.User;
+
+import java.io.EOFException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FileUserDataSourceTest {
+
+    @TempDir
+    Path directory;
+
+    private FileUserDataSource source(String content) throws IOException {
+        Path file = Files.writeString(directory.resolve("users.txt"), content);
+        return new FileUserDataSource(file);
+    }
+
+    @Test
+    void shouldReadUtf8RecordsInOrderAndStopAtRequestedSize() throws IOException {
+        FileUserDataSource input = source("\uFEFF1;Анна-Мария;anna@example.org\r\n"
+                + "# комментарий\r\n\r\n2;Ivan Petrov;ivan@example.org\r\nbad record");
+        CustomList<User> users = input.load(2);
+
+        assertEquals(2, users.size());
+        assertEquals(1, users.get(0).getId());
+        assertEquals("Анна-Мария", users.get(0).getName());
+        assertEquals("Ivan Petrov", users.get(1).getName());
+        assertEquals("ivan@example.org", users.get(1).getEmail());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "7;Иван", "7;Иван;ivan@example.org;extra", "7;Иван;",
+            "x;Иван;ivan@example.org", "0;Иван;ivan@example.org",
+            "1000001;Иван;ivan@example.org", "7;Иван2;ivan@example.org", "7;Иван;bad"
+    })
+    void shouldReportPhysicalLineNumberOfInvalidRecord(String record) throws IOException {
+        FileUserDataSource input = source("1;Анна;a@example.org\n\n# блок\n" + record + "\n2;Иван;i@example.org");
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> input.load(2));
+
+        assertTrue(error.getMessage().contains("Строка 4"), error.getMessage());
+    }
+
+    @Test
+    void shouldReportRequestedAndAvailableCountsWhenFileIsTooShort() throws IOException {
+        FileUserDataSource input = source("# блок\n1;Анна;a@example.org\n\n");
+        EOFException error = assertThrows(EOFException.class, () -> input.load(3));
+
+        assertTrue(error.getMessage().contains("запрошено 3"));
+        assertTrue(error.getMessage().contains("найдено 1"));
+    }
+
+    @Test
+    void shouldRejectEmptyFileWhenUserRequested() throws IOException {
+        FileUserDataSource input = source("");
+        assertThrows(EOFException.class, () -> input.load(1));
+    }
+
+    @Test
+    void shouldPropagateFileReadError() {
+        FileUserDataSource input = new FileUserDataSource(directory.resolve("missing.txt"));
+        assertThrows(IOException.class, () -> input.load(1));
+    }
+}

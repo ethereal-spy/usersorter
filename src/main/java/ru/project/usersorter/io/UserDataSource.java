@@ -11,12 +11,14 @@ import java.io.IOException;
 public interface UserDataSource {
 
     /**
-     * Загружает заданное количество пользователей.
+     * Загружает ровно {@code size} пользователей. При нулевом размере
+     * возвращает пустую коллекцию без обращения к источнику.
      *
      * @param size количество пользователей
      * @return коллекция из {@code size} пользователей
-     * @throws IllegalArgumentException если размер отрицательный
-     * @throws IOException если не удалось прочитать данные
+     * @throws IllegalArgumentException если размер отрицательный или запись в файле некорректна
+     * @throws IOException если файл не удалось прочитать или в нём недостаточно записей
+     * @throws java.util.concurrent.CancellationException если ручной ввод прерван
      */
     CustomList<User> load(int size) throws IOException;
 }
