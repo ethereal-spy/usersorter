@@ -17,6 +17,9 @@ public class ValidatorTest {
     void shouldRejectInvalidId() {
         assertThrows(IllegalArgumentException.class,
                 () -> Validator.validateId(0));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> Validator.validateId(1000001));
     }
 
     @Test
@@ -32,6 +35,15 @@ public class ValidatorTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> Validator.validateName("Ivan123"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> Validator.validateName(" "));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> Validator.validateName("---"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> Validator.validateName(" - "));
     }
 
     @Test
@@ -46,18 +58,6 @@ public class ValidatorTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> Validator.validateEmail("invalid-email"));
-    }
-
-    @Test
-    void shouldRejectBlankName() {
-        assertThrows(IllegalArgumentException.class,
-                () -> Validator.validateName(" "));
-    }
-
-    @Test
-    void shouldRejectNameWithOnlyHyphens() {
-        assertThrows(IllegalArgumentException.class,
-                () -> Validator.validateName("---"));
     }
 }
 

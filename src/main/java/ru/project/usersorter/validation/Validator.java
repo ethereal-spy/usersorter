@@ -25,11 +25,8 @@ public class Validator {
      */
 
     public static void validateName(String name) {
-        if ((name == null) || name.isBlank()) {
-            throw new IllegalArgumentException("имя не может быть пустое");
-        }
-        if (name.matches("^-+$")) {
-            throw new IllegalArgumentException("имя не может состоять только из дефисов");
+        if ((name == null) || !name.matches(".*[A-Za-zА-Яа-яЁё].*")) {
+            throw new IllegalArgumentException("имя не может быть пустым и должно содержать хотя бы одну букву");
         }
         if ((name.length() < 2) || (name.length() > 50)) {
             throw new IllegalArgumentException("недопустимая длина имени, допустимая длина 2-50 символов");
