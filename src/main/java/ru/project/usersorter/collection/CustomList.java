@@ -1,13 +1,7 @@
 package ru.project.usersorter.collection;
 
-import java.util.Arrays;
 import java.util.Iterator;
-import java.util.NoSuchElementException;
-import java.util.Objects;
-import java.util.Spliterator;
-import java.util.Spliterators;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 
 /**
  * Кастомная динамическая коллекция на массиве.
@@ -22,18 +16,6 @@ import java.util.stream.StreamSupport;
  */
 public class CustomList<T> implements Iterable<T> {
 
-    private static final int INITIAL_CAPACITY = 16;
-
-    private Object[] elements;
-    private int size;
-
-    /**
-     * Создаёт пустую коллекцию.
-     */
-    public CustomList() {
-        elements = new Object[INITIAL_CAPACITY];
-    }
-
     /**
      * Добавляет элемент в конец коллекции. При нехватке места внутренний массив
      * увеличивается.
@@ -41,16 +23,7 @@ public class CustomList<T> implements Iterable<T> {
      * @param item добавляемый элемент; допускается {@code null}
      */
     public void add(T item) {
-        if (size == elements.length) {
-            resize();
-        }
-        elements[size++] = item;
-    }
-
-    private void resize() {
-        int capacity = elements.length;
-        int newCapacity = capacity > Integer.MAX_VALUE / 2 ? Integer.MAX_VALUE : capacity * 2;
-        elements = Arrays.copyOf(elements, newCapacity);
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /**
@@ -60,10 +33,8 @@ public class CustomList<T> implements Iterable<T> {
      * @return элемент с указанным индексом
      * @throws IndexOutOfBoundsException если индекс отрицательный или не меньше {@code size()}
      */
-    @SuppressWarnings("unchecked")
     public T get(int index) {
-        Objects.checkIndex(index, size);
-        return (T) elements[index];
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /**
@@ -75,9 +46,7 @@ public class CustomList<T> implements Iterable<T> {
      * @throws IndexOutOfBoundsException если индекс отрицательный или не меньше {@code size()}
      */
     public T set(int index, T item) {
-        T previous = get(index);
-        elements[index] = item;
-        return previous;
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /**
@@ -86,7 +55,7 @@ public class CustomList<T> implements Iterable<T> {
      * @return текущий размер коллекции
      */
     public int size() {
-        return size;
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /**
@@ -95,15 +64,14 @@ public class CustomList<T> implements Iterable<T> {
      * @return {@code true}, если в коллекции нет ни одного элемента
      */
     public boolean isEmpty() {
-        return size == 0;
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /**
      * Удаляет все элементы коллекции. После вызова {@code size()} возвращает {@code 0}.
      */
     public void clear() {
-        Arrays.fill(elements, 0, size, null);
-        size = 0;
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /**
@@ -113,22 +81,7 @@ public class CustomList<T> implements Iterable<T> {
      */
     @Override
     public Iterator<T> iterator() {
-        return new Iterator<>() {
-            private int index;
-
-            @Override
-            public boolean hasNext() {
-                return index < size;
-            }
-
-            @Override
-            public T next() {
-                if (!hasNext()) {
-                    throw new NoSuchElementException("В коллекции больше нет элементов");
-                }
-                return get(index++);
-            }
-        };
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /**
@@ -137,6 +90,6 @@ public class CustomList<T> implements Iterable<T> {
      * @return поток элементов коллекции
      */
     public Stream<T> stream() {
-        return StreamSupport.stream(Spliterators.spliterator(iterator(), size, Spliterator.ORDERED), false);
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 }
