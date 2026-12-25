@@ -6,6 +6,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import ru.project.usersorter.collection.CustomList;
 import ru.project.usersorter.model.User;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.concurrent.CancellationException;
 
@@ -17,7 +19,7 @@ class ManualUserDataSourceTest {
     void shouldReadSeveralUsersAndLeaveScannerOpenForMenu() {
         try (Scanner scanner = new Scanner("1\nИван\nivan@example.org\n2\nAnna\nanna@example.org\n0\n")) {
             ManualUserDataSource source = new ManualUserDataSource(scanner, message -> {});
-            CustomList<User> users = source.load(2);
+            CustomList<User> users = source.loadInto(2, new TestUsers());
 
             assertEquals(2, users.size());
             assertEquals("Иван", users.get(0).getName());
@@ -29,9 +31,9 @@ class ManualUserDataSourceTest {
     @Test
     void shouldRepeatOnlyInvalidFieldAndReportErrors() {
         String input = "x\n0\n17\nИван3\nИван Петров\nнет\nivan@example.org\n";
-        CustomList<String> messages = new CustomList<>();
+        List<String> messages = new ArrayList<>();
         try (Scanner scanner = new Scanner(input)) {
-            User user = new ManualUserDataSource(scanner, messages::add).load(1).get(0);
+            User user = new ManualUserDataSource(scanner, messages::add).loadInto(1, new TestUsers()).get(0);
 
             assertEquals(17, user.getId());
             assertEquals("Иван Петров", user.getName());
@@ -46,7 +48,7 @@ class ManualUserDataSourceTest {
     void shouldCancelOnAnyField(String input) {
         try (Scanner scanner = new Scanner(input + "menu\n")) {
             ManualUserDataSource source = new ManualUserDataSource(scanner, message -> {});
-            assertThrows(CancellationException.class, () -> source.load(2));
+            assertThrows(CancellationException.class, () -> source.loadInto(2, new TestUsers()));
             assertEquals("menu", scanner.nextLine());
         }
     }

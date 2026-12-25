@@ -42,13 +42,18 @@ public class FileUserDataSource implements UserDataSource {
      */
     @Override
     public CustomList<User> load(int size) throws IOException {
+        return loadInto(size, new CustomList<>());
+    }
+
+    CustomList<User> loadInto(int size, CustomList<User> users) throws IOException {
         UserStreams.checkSize(size);
-        CustomList<User> users = new CustomList<>();
         if (size == 0) {
             return users;
         }
+        int initialSize;
         try (LineNumberReader reader = new LineNumberReader(
                 Files.newBufferedReader(filePath, StandardCharsets.UTF_8))) {
+            initialSize = users.size();
             reader.lines()
                     .map(line -> reader.getLineNumber() == 1 && line.startsWith("\uFEFF") ? line.substring(1) : line)
                     .filter(line -> !line.isBlank() && !line.stripLeading().startsWith("#"))
@@ -58,8 +63,9 @@ public class FileUserDataSource implements UserDataSource {
         } catch (UncheckedIOException e) {
             throw e.getCause();
         }
-        if (users.size() < size) {
-            throw new EOFException("Файл " + filePath + ", запрошено " + size + ", найдено " + users.size());
+        int loaded = users.size() - initialSize;
+        if (loaded < size) {
+            throw new EOFException("Файл " + filePath + ", запрошено " + size + ", найдено " + loaded);
         }
         return users;
     }

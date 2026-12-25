@@ -17,9 +17,8 @@ final class UserStreams {
         }
     }
 
-    static CustomList<User> generate(int size, Supplier<User> nextUser) {
+    static CustomList<User> generate(int size, Supplier<User> nextUser, CustomList<User> users) {
         checkSize(size);
-        CustomList<User> users = new CustomList<>();
         Stream.generate(nextUser).limit(size).forEachOrdered(users::add);
         return users;
     }

@@ -28,7 +28,7 @@ class FileUserDataSourceTest {
     void shouldReadUtf8RecordsInOrderAndStopAtRequestedSize() throws IOException {
         FileUserDataSource input = source("\uFEFF1;Анна-Мария;anna@example.org\r\n"
                 + "# комментарий\r\n\r\n2;Ivan Petrov;ivan@example.org\r\nbad record");
-        CustomList<User> users = input.load(2);
+        CustomList<User> users = input.loadInto(2, new TestUsers());
 
         assertEquals(2, users.size());
         assertEquals(1, users.get(0).getId());
@@ -45,7 +45,8 @@ class FileUserDataSourceTest {
     })
     void shouldReportPhysicalLineNumberOfInvalidRecord(String record) throws IOException {
         FileUserDataSource input = source("1;Анна;a@example.org\n\n# блок\n" + record + "\n2;Иван;i@example.org");
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> input.load(2));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> input.loadInto(2, new TestUsers()));
 
         assertTrue(error.getMessage().contains("Строка 4"), error.getMessage());
     }
@@ -53,7 +54,7 @@ class FileUserDataSourceTest {
     @Test
     void shouldReportRequestedAndAvailableCountsWhenFileIsTooShort() throws IOException {
         FileUserDataSource input = source("# блок\n1;Анна;a@example.org\n\n");
-        EOFException error = assertThrows(EOFException.class, () -> input.load(3));
+        EOFException error = assertThrows(EOFException.class, () -> input.loadInto(3, new TestUsers()));
 
         assertTrue(error.getMessage().contains("запрошено 3"));
         assertTrue(error.getMessage().contains("найдено 1"));
@@ -62,7 +63,7 @@ class FileUserDataSourceTest {
     @Test
     void shouldRejectEmptyFileWhenUserRequested() throws IOException {
         FileUserDataSource input = source("");
-        assertThrows(EOFException.class, () -> input.load(1));
+        assertThrows(EOFException.class, () -> input.loadInto(1, new TestUsers()));
     }
 
     @Test

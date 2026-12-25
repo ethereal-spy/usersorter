@@ -29,7 +29,11 @@ public class RandomUserDataSource implements UserDataSource {
      */
     @Override
     public CustomList<User> load(int size) {
-        return UserStreams.generate(size, this::randomUser);
+        return loadInto(size, new CustomList<>());
+    }
+
+    CustomList<User> loadInto(int size, CustomList<User> users) {
+        return UserStreams.generate(size, this::randomUser, users);
     }
 
     private User randomUser() {

@@ -35,9 +35,9 @@ class UserDataSourceTest {
         try (Scanner scanner = new Scanner("menu")) {
             UserDataSource manual = new ManualUserDataSource(scanner, message -> fail(message));
             UserDataSource file = new FileUserDataSource(directory.resolve("missing.txt"));
-            assertTrue(manual.load(0).isEmpty());
-            assertTrue(file.load(0).isEmpty());
-            assertTrue(new RandomUserDataSource().load(0).isEmpty());
+            assertTrue(TestUsers.load(manual, 0).isEmpty());
+            assertTrue(TestUsers.load(file, 0).isEmpty());
+            assertTrue(TestUsers.load(new RandomUserDataSource(), 0).isEmpty());
             assertEquals("menu", scanner.nextLine());
         }
     }
@@ -45,7 +45,7 @@ class UserDataSourceTest {
     @Test
     void shouldGenerateRequestedNumberOfValidUsers() {
         int count = 1_000;
-        CustomList<User> users = new RandomUserDataSource().load(count);
+        CustomList<User> users = new RandomUserDataSource().loadInto(count, new TestUsers());
 
         assertEquals(count, users.size());
         for (User user : users) {

@@ -36,7 +36,11 @@ public class ManualUserDataSource implements UserDataSource {
      */
     @Override
     public CustomList<User> load(int size) {
-        return UserStreams.generate(size, this::readUser);
+        return loadInto(size, new CustomList<>());
+    }
+
+    CustomList<User> loadInto(int size, CustomList<User> users) {
+        return UserStreams.generate(size, this::readUser, users);
     }
 
     private User readUser() {
