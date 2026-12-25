@@ -1,5 +1,14 @@
 package ru.project.usersorter.model;
 
+import ru.project.usersorter.validation.Validator;
+
+import java.util.Objects;
+
+/**
+ * Неизменяемый пользователь: id, name, email.
+ * Создаётся через вложенный Builder.
+ */
+
 public class User {
     private final int id;
     private final String name;
@@ -11,52 +20,71 @@ public class User {
         this.email = email;
     }
 
+    /**
+     * Вложенный Builder. Валидация — в Validator.
+     */
+
     public static class Builder {
         private int id;
         private String name;
         private String email;
 
         public Builder id(int id) {
-            throw new UnsupportedOperationException("not implemented yet");
+            this.id = id;
+            return this;
         }
 
         public Builder name(String name) {
-            throw new UnsupportedOperationException("not implemented yet");
+            this.name = name;
+            return this;
         }
 
         public Builder email(String email) {
-            throw new UnsupportedOperationException("not implemented yet");
+            this.email = email;
+            return this;
         }
 
+        /**
+         * Валидирует поля и создаёт User.
+         *
+         * @throws IllegalArgumentException если данные некорректны
+         */
+
         public User build() {
-            throw new UnsupportedOperationException("not implemented yet");
+            Validator.validateId(id);
+            Validator.validateName(name);
+            Validator.validateEmail(email);
+            return new User(id, name, email);
         }
     }
 
     public int getId() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return id;
     }
 
     public String getName() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return name;
     }
 
     public String getEmail() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return email;
     }
 
     @Override
     public boolean equals(Object o) {
-        throw new UnsupportedOperationException("not implemented yet");
+        if (this == o) return true;
+        if ((o == null) || getClass() != o.getClass()) return false;
+        User user = (User) o;
+        return id == user.id && Objects.equals(name, user.name) && Objects.equals(email, user.email);
     }
 
     @Override
     public int hashCode() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return Objects.hash(id, name, email);
     }
 
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return ("User{" + "id=" + id + ", name='" + name + "', email='" + email + "'}");
     }
 }
