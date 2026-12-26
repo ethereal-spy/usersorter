@@ -28,6 +28,8 @@ public class FileAppender {
      * @param field     поле сортировки
      * @param mode      режим сортировки
      * @throws IOException если произошла ошибка записи
+     * @throws NullPointerException если один из параметров
+     * или пользователь в коллекции равен null
      */
     public void append(
             Path filePath,
@@ -42,6 +44,10 @@ public class FileAppender {
         Objects.requireNonNull(algorithm, "Algorithm cannot be null");
         Objects.requireNonNull(field, "Field cannot be null");
         Objects.requireNonNull(mode, "Mode cannot be null");
+
+        for (User user : users){
+            Objects.requireNonNull(user, "User in collection cannot be null");
+        }
 
         String header = "# algorithm=" + algorithm
                 + ";field=" + field
