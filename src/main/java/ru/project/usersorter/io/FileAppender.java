@@ -14,6 +14,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Objects;
+
 /**
  * Класс для дозаписи результатов сортировки в файл.
  */
@@ -27,32 +28,23 @@ public class FileAppender {
      * @param algorithm название алгоритма сортировки
      * @param field     поле сортировки
      * @param mode      режим сортировки
-     * @throws IOException если произошла ошибка записи
+     * @throws IOException          если произошла ошибка записи
      * @throws NullPointerException если один из параметров
-     * или пользователь в коллекции равен null
+     *                              или пользователь в коллекции равен null
      */
-    public void append(
-            Path filePath,
-            CustomList<User> users,
-            String algorithm,
-            String field,
-            String mode
-    ) throws IOException {
+    public void append(Path filePath, CustomList<User> users, String algorithm, String field, String mode) throws IOException {
 
-        Objects.requireNonNull(filePath, "File path cannot be null");
-        Objects.requireNonNull(users, "Users collection cannot be null");
-        Objects.requireNonNull(algorithm, "Algorithm cannot be null");
-        Objects.requireNonNull(field, "Field cannot be null");
-        Objects.requireNonNull(mode, "Mode cannot be null");
+        Objects.requireNonNull(filePath, "Путь к файлу не может быть null");
+        Objects.requireNonNull(users, "Коллекция пользователей не может быть null");
+        Objects.requireNonNull(algorithm, "Название алгоритма не может быть null");
+        Objects.requireNonNull(field, "Поле сортировки не может быть null");
+        Objects.requireNonNull(mode, "Режим сортировки не может быть null");
 
-        for (User user : users){
-            Objects.requireNonNull(user, "User in collection cannot be null");
+        for (User user : users) {
+            Objects.requireNonNull(user, "Пользователь в коллекции не может быть null");
         }
 
-        String header = "# algorithm=" + algorithm
-                + ";field=" + field
-                + ";mode=" + mode
-                + ";size=" + users.size();
+        String header = "# algorithm=" + algorithm + ";field=" + field + ";mode=" + mode + ";size=" + users.size();
 
         Path parent = filePath.getParent();
 
@@ -61,11 +53,7 @@ public class FileAppender {
                 Files.createDirectories(parent);
             }
 
-            try (BufferedWriter writer = Files.newBufferedWriter(
-                    filePath,
-                    StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE,
-                    StandardOpenOption.APPEND)) {
+            try (BufferedWriter writer = Files.newBufferedWriter(filePath, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
 
                 writer.write(header);
                 writer.newLine();
@@ -97,23 +85,16 @@ public class FileAppender {
             } else if (e instanceof FileSystemException) {
                 FileSystemException exception = (FileSystemException) e;
 
-                reason = exception.getReason() != null
-                        ? "Ошибка файловой системы: " + exception.getReason()
+                reason = exception.getReason() != null ? "Ошибка файловой системы: " + exception.getReason()
                         : "Возникла ошибка при работе с файловой системой.";
 
             } else {
-                reason = e.getMessage() != null
-                        ? "Дополнительная информация: " + e.getMessage()
+                reason = e.getMessage() != null ? "Дополнительная информация: " + e.getMessage()
                         : "Система не предоставила подробностей ошибки.";
             }
 
-            throw new IOException(
-                    "Не удалось сохранить результаты сортировки в файл: "
-                            + filePath
-                            + ". Причина: "
-                            + reason,
-                    e
-            );
+            throw new IOException("Не удалось сохранить результаты сортировки в файл: "
+                    + filePath + ". Причина: " + reason, e);
         }
     }
 }
