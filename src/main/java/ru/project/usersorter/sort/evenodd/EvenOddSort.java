@@ -19,35 +19,31 @@ public class EvenOddSort implements SortStrategy<User> {
     /**
      * Создаёт обёртку над выбранной стратегией сортировки.
      *
-     * @param inner внутренняя стратегия сортировки
+     * @param inner     внутренняя стратегия сортировки
      * @param extractor функция получения числового значения пользователя
      */
-    public EvenOddSort(
-            SortStrategy<User> inner,
-            ToIntFunction<User> extractor
-    ) {
-        this.inner = inner;
-        this.extractor = extractor;
+    public EvenOddSort(SortStrategy<User> inner, ToIntFunction<User> extractor) {
+        this.inner = Objects.requireNonNull(inner, "Inner strategy cannot be null");
+        this.extractor = Objects.requireNonNull(extractor, "Extractor cannot be null");
     }
 
     /**
      * Сортирует пользователей с чётными значениями выбранного поля,
      * сохраняя нечётные элементы на исходных позициях.
      *
-     * @param data коллекция пользователей
+     * @param data       коллекция пользователей
      * @param comparator компаратор для сортировки
-     * @throws NullPointerException если коллекция или один из пользователей равен null
+     * @throws NullPointerException если коллекция, компаратор
+     *                              или один из пользователей равен null
      */
     @Override
-    public void sort(
-            CustomList<User> data,
-            Comparator<? super User> comparator
-    ) {
+    public void sort(CustomList<User> data, Comparator<? super User> comparator) {
 
         Objects.requireNonNull(data, "Data collection cannot be null");
+        Objects.requireNonNull(comparator, "Comparator cannot be null");
 
-        for (User user: data){
-            Objects.requireNonNull(user,"User in collection cannot be null");
+        for (User user : data) {
+            Objects.requireNonNull(user, "User in collection cannot be null");
         }
 
         if (data.size() < 2) {
@@ -55,23 +51,23 @@ public class EvenOddSort implements SortStrategy<User> {
         }
         CustomList<User> evenUsers = new CustomList<>();
 
-        for (User user:data){
+        for (User user : data) {
             int id = extractor.applyAsInt(user);
-            if (id % 2 == 0){
+            if (id % 2 == 0) {
                 evenUsers.add(user);
             }
         }
 
-        if (evenUsers.size() < 2){
+        if (evenUsers.size() < 2) {
             return;
         }
 
         inner.sort(evenUsers, comparator);
         int evenIndex = 0;
 
-        for ( int i = 0; i < data.size(); i++){
-            if (extractor.applyAsInt(data.get(i)) % 2 == 0){
-                data.set(i,evenUsers.get(evenIndex));
+        for (int i = 0; i < data.size(); i++) {
+            if (extractor.applyAsInt(data.get(i)) % 2 == 0) {
+                data.set(i, evenUsers.get(evenIndex));
                 evenIndex++;
             }
         }
