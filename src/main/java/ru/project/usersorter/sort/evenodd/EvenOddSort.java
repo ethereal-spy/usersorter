@@ -5,6 +5,7 @@ import ru.project.usersorter.model.User;
 import ru.project.usersorter.sort.SortStrategy;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.function.ToIntFunction;
 
 /**
@@ -35,12 +36,19 @@ public class EvenOddSort implements SortStrategy<User> {
      *
      * @param data коллекция пользователей
      * @param comparator компаратор для сортировки
+     * @throws NullPointerException если коллекция или один из пользователей равен null
      */
     @Override
     public void sort(
             CustomList<User> data,
             Comparator<? super User> comparator
     ) {
+
+        Objects.requireNonNull(data, "Data collection cannot be null");
+
+        for (User user: data){
+            Objects.requireNonNull(user,"User in collection cannot be null");
+        }
 
         if (data.size() < 2) {
             return;
