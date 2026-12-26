@@ -23,8 +23,8 @@ public class EvenOddSort implements SortStrategy<User> {
      * @param extractor функция получения числового значения пользователя
      */
     public EvenOddSort(SortStrategy<User> inner, ToIntFunction<User> extractor) {
-        this.inner = Objects.requireNonNull(inner, "Inner strategy cannot be null");
-        this.extractor = Objects.requireNonNull(extractor, "Extractor cannot be null");
+        this.inner = Objects.requireNonNull(inner, "Внутренняя стратегия сортировки не может быть null");
+        this.extractor = Objects.requireNonNull(extractor, "Функция получения значения не может быть null");
     }
 
     /**
@@ -39,11 +39,11 @@ public class EvenOddSort implements SortStrategy<User> {
     @Override
     public void sort(CustomList<User> data, Comparator<? super User> comparator) {
 
-        Objects.requireNonNull(data, "Data collection cannot be null");
-        Objects.requireNonNull(comparator, "Comparator cannot be null");
+        Objects.requireNonNull(data, "Коллекция пользователей не может быть null");
+        Objects.requireNonNull(comparator, "Компаратор не может быть null");
 
         for (User user : data) {
-            Objects.requireNonNull(user, "User in collection cannot be null");
+            Objects.requireNonNull(user, "Пользователь в коллекции не может быть null");
         }
 
         if (data.size() < 2) {
