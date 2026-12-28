@@ -1,7 +1,10 @@
 package ru.project.usersorter.collection;
 
+import java.util.Arrays;
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 /**
  * Кастомная динамическая коллекция на массиве.
@@ -16,6 +19,14 @@ import java.util.stream.Stream;
  */
 public class CustomList<T> implements Iterable<T> {
 
+    private Object[] elements;
+    private int size;
+
+    public CustomList() {
+        elements = new Object[10];
+        size = 0;
+    }
+
     /**
      * Добавляет элемент в конец коллекции. При нехватке места внутренний массив
      * увеличивается.
@@ -23,7 +34,13 @@ public class CustomList<T> implements Iterable<T> {
      * @param item добавляемый элемент; допускается {@code null}
      */
     public void add(T item) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        if (size == elements.length) {
+            int newCapacity = elements.length + elements.length / 2;
+            elements = Arrays.copyOf(elements, newCapacity);
+        }
+
+        elements[size] = item;
+        size++;
     }
 
     /**
@@ -33,8 +50,10 @@ public class CustomList<T> implements Iterable<T> {
      * @return элемент с указанным индексом
      * @throws IndexOutOfBoundsException если индекс отрицательный или не меньше {@code size()}
      */
+    @SuppressWarnings("unchecked")
     public T get(int index) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        checkIndex(index);
+        return (T) elements[index];
     }
 
     /**
@@ -45,8 +64,14 @@ public class CustomList<T> implements Iterable<T> {
      * @return элемент, который находился по этому индексу до замены
      * @throws IndexOutOfBoundsException если индекс отрицательный или не меньше {@code size()}
      */
+    @SuppressWarnings("unchecked")
     public T set(int index, T item) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        checkIndex(index);
+
+        T oldItem = (T) elements[index];
+        elements[index] = item;
+
+        return oldItem;
     }
 
     /**
@@ -55,7 +80,7 @@ public class CustomList<T> implements Iterable<T> {
      * @return текущий размер коллекции
      */
     public int size() {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return size;
     }
 
     /**
@@ -64,14 +89,18 @@ public class CustomList<T> implements Iterable<T> {
      * @return {@code true}, если в коллекции нет ни одного элемента
      */
     public boolean isEmpty() {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return size == 0;
     }
 
     /**
      * Удаляет все элементы коллекции. После вызова {@code size()} возвращает {@code 0}.
      */
     public void clear() {
-        throw new UnsupportedOperationException("Not implemented yet");
+        for (int i = 0; i < size; i++) {
+            elements[i] = null;
+        }
+
+        size = 0;
     }
 
     /**
@@ -81,7 +110,24 @@ public class CustomList<T> implements Iterable<T> {
      */
     @Override
     public Iterator<T> iterator() {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new Iterator<T>() {
+            private int index = 0;
+
+            @Override
+            public boolean hasNext() {
+                return index < size;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public T next() {
+                if (!hasNext()) {
+                    throw new NoSuchElementException();
+                }
+
+                return (T) elements[index++];
+            }
+        };
     }
 
     /**
@@ -90,6 +136,14 @@ public class CustomList<T> implements Iterable<T> {
      * @return поток элементов коллекции
      */
     public Stream<T> stream() {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return StreamSupport.stream(spliterator(), false);
+    }
+
+    private void checkIndex(int index) {
+        if (index < 0 || index >= size) {
+            throw new IndexOutOfBoundsException(
+                    "Index: " + index + ", Size: " + size
+            );
+        }
     }
 }
