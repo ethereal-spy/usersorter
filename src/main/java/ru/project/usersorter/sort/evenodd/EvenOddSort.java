@@ -8,9 +8,6 @@ import java.util.Comparator;
 import java.util.Objects;
 import java.util.function.ToIntFunction;
 
-/**
- * Стратегия сортировки пользователей с учётом чётности ID.
- */
 public class EvenOddSort implements SortStrategy<User> {
 
     private final SortStrategy<User> inner;
