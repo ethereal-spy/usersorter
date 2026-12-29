@@ -50,7 +50,7 @@ public class Validator {
             throw new IllegalArgumentException("недопустимая длина email, допустимая длина 6-254 символа");
         }
         if (!email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
-            throw new IllegalArgumentException("email содержит недопустимые символы, допустимы: a-z, 0-9, _, ., @, %, -");
+            throw new IllegalArgumentException("некорректный email: ожидается формат name@example.com (латиница, цифры, _.%+-; после последней точки - минимум 2 буквы)");
         }
     }
 }
