@@ -12,6 +12,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Scanner;
 
+/**
+ * Точка входа консольного приложения User Sorter.
+ * Собирает зависимости (алгоритмы сортировки, консольное меню)
+ * и запускает цикл меню.
+ */
+
 public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
