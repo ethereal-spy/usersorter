@@ -7,6 +7,7 @@ import ru.project.usersorter.io.RandomUserDataSource;
 import ru.project.usersorter.io.UserDataSource;
 import ru.project.usersorter.model.User;
 import ru.project.usersorter.model.UserField;
+import ru.project.usersorter.service.MenuActions;
 import ru.project.usersorter.sort.SortStrategy;
 
 import java.io.IOException;
