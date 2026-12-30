@@ -10,7 +10,9 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -130,14 +132,16 @@ public final class WebServer implements AutoCloseable {
 
     private void handlePost(HttpExchange exchange, String path) throws IOException {
         String body = new String(readBody(exchange), StandardCharsets.UTF_8);
-        Map<String, String> form = parseForm(body);
+        Map<String, List<String>> form = parseFormValues(body);
         switch (path) {
-            case "/load/manual" -> service.loadManual(form.get("id"), form.get("name"), form.get("email"));
-            case "/load/random" -> service.loadRandom(form.get("size"));
-            case "/load/file" -> service.loadFile(form.get("file"), form.get("size"));
-            case "/sort" -> service.sort(form.get("field"), form.get("algorithm"), form.get("mode"));
-            case "/save" -> service.save(form.get("filename"));
-            case "/count" -> service.count(form.get("id"), form.get("name"), form.get("email"), form.get("threads"));
+            case "/load/manual" -> service.loadManual(first(form, "size"), values(form, "id"),
+                    values(form, "name"), values(form, "email"));
+            case "/load/random" -> service.loadRandom(first(form, "size"));
+            case "/load/file" -> service.loadFile(first(form, "file"), first(form, "size"));
+            case "/sort" -> service.sort(first(form, "field"), first(form, "algorithm"), first(form, "mode"));
+            case "/save" -> service.save(first(form, "filename"));
+            case "/count" -> service.count(first(form, "id"), first(form, "name"),
+                    first(form, "email"), first(form, "threads"));
             default -> throw new IllegalArgumentException("Неизвестный маршрут.");
         }
         exchange.getResponseHeaders().set("Location", "/");
@@ -155,6 +159,12 @@ public final class WebServer implements AutoCloseable {
 
     static Map<String, String> parseForm(String body) {
         Map<String, String> result = new LinkedHashMap<>();
+        parseFormValues(body).forEach((key, values) -> result.put(key, values.get(0)));
+        return result;
+    }
+
+    static Map<String, List<String>> parseFormValues(String body) {
+        Map<String, List<String>> result = new LinkedHashMap<>();
         if (body == null || body.isEmpty()) {
             return result;
         }
@@ -173,9 +183,19 @@ public final class WebServer implements AutoCloseable {
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException("Некорректные данные формы.", e);
             }
-            result.put(key, value);
+            result.computeIfAbsent(key, ignored -> new ArrayList<>()).add(value);
         }
         return result;
+    }
+
+    private static String first(Map<String, List<String>> form, String key) {
+        List<String> values = form.get(key);
+        return values == null || values.isEmpty() ? null : values.get(0);
+    }
+
+    private static List<String> values(Map<String, List<String>> form, String key) {
+        List<String> values = form.get(key);
+        return values == null ? List.of() : values;
     }
 
     private void sendError(HttpExchange exchange, int status, String message, String allow) throws IOException {

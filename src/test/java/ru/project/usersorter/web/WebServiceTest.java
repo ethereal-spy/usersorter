@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -70,7 +71,7 @@ class WebServiceTest {
     @Test
     void shouldConsumeFlashOnlyForGetSnapshot() {
         WebService service = new WebService(dataDir);
-        service.loadManual("2", "Анна", "anna@example.org");
+        loadOne(service, "2", "Анна", "anna@example.org");
 
         WebService.Snapshot errorSnapshot = service.snapshotForError();
         assertNotNull(errorSnapshot.flash());
@@ -94,7 +95,7 @@ class WebServiceTest {
         service.loadRandom("1");
         assertEquals("random", service.snapshotForGet().activeTab());
 
-        service.loadManual("2", "Анна", "anna@example.org");
+        loadOne(service, "2", "Анна", "anna@example.org");
         assertEquals("manual", service.snapshotForGet().activeTab());
 
         service.loadFile("users.txt", "1");
@@ -102,5 +103,66 @@ class WebServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.loadFile("../outside.txt", "1"));
         assertEquals("file", service.snapshotForGet().activeTab());
+    }
+
+    @Test
+    void shouldLoadSeveralManualUsersAndValidateEachRow() {
+        WebService service = new WebService(dataDir);
+
+        service.loadManual("2",
+                List.of("4", "3"),
+                List.of(" Яна ", "Борис"),
+                List.of(" yana@example.org ", "boris@example.org"));
+
+        WebService.Snapshot snapshot = service.snapshotForGet();
+        assertEquals(2, snapshot.users().size());
+        assertEquals("Яна", snapshot.users().get(0).getName());
+        assertEquals("yana@example.org", snapshot.users().get(0).getEmail());
+        assertEquals("Борис", snapshot.users().get(1).getName());
+        assertNotNull(snapshot.flash());
+        assertEquals("Вручную: 2 пользователя", snapshot.flash().details());
+
+        IllegalArgumentException mismatch = assertThrows(IllegalArgumentException.class,
+                () -> service.loadManual("2", List.of("5"), List.of("Глеб"), List.of("gleb@example.org")));
+        assertTrue(mismatch.getMessage().contains("Количество строк с пользователями не совпадает"));
+        assertEquals(2, service.snapshotForGet().users().size());
+
+        IllegalArgumentException secondRow = assertThrows(IllegalArgumentException.class,
+                () -> service.loadManual("2",
+                        List.of("5", "6"),
+                        List.of("Глеб", "А"),
+                        List.of("gleb@example.org", "gleb@example.org")));
+        assertTrue(secondRow.getMessage().startsWith("Пользователь 2: "));
+        assertTrue(secondRow.getMessage().contains("недопустимая длина имени"));
+        assertEquals(2, service.snapshotForGet().users().size());
+        assertEquals("Яна", service.snapshotForGet().users().get(0).getName());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.loadManual("0", List.of(), List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.loadManual("1", null, null, null));
+    }
+
+    @Test
+    void shouldKeepManualDraftAfterErrorAndClearAfterSuccessfulLoad() {
+        WebService service = new WebService(dataDir);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.loadManual("2", List.of("5", "6"), List.of("Глеб", "A"),
+                        List.of("gleb@example.org", "bad")));
+
+        WebService.ManualDraft draft = service.snapshotForError().manualDraft();
+        assertNotNull(draft);
+        assertEquals("2", draft.size());
+        assertEquals(List.of(
+                new WebService.ManualRow("5", "Глеб", "gleb@example.org"),
+                new WebService.ManualRow("6", "A", "bad")), draft.rows());
+
+        loadOne(service, "2", "Анна", "anna@example.org");
+        assertNull(service.snapshotForGet().manualDraft());
+    }
+
+    private static void loadOne(WebService service, String id, String name, String email) {
+        service.loadManual("1", List.of(id), List.of(name), List.of(email));
     }
 }

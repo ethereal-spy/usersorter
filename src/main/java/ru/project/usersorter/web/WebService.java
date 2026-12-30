@@ -46,6 +46,7 @@ public class WebService {
     private CountSummary lastCount;
     private Flash flash;
     private String activeLoadTab = "manual";
+    private ManualDraft manualDraft;
 
     public WebService(Path dataDir) {
         this(dataDir, new MenuActions());
@@ -62,17 +63,38 @@ public class WebService {
         this.actions = actions;
     }
 
-    public synchronized void loadManual(String rawId, String name, String email) {
+    public synchronized void loadManual(String rawSize, List<String> rawIds, List<String> rawNames,
+                                        List<String> rawEmails) {
         activeLoadTab = "manual";
-        int id = parseInt(rawId, "ID");
-        User user = new User.Builder()
-                .id(id)
-                .name(strip(name))
-                .email(strip(email))
-                .build();
+        List<String> ids = rawIds == null ? List.of() : rawIds;
+        List<String> names = rawNames == null ? List.of() : rawNames;
+        List<String> emails = rawEmails == null ? List.of() : rawEmails;
+        manualDraft = createDraft(rawSize, ids, names, emails);
+        int size = parsePositive(rawSize, "Количество пользователей");
+        if (ids.size() != size || names.size() != size || emails.size() != size) {
+            throw new IllegalArgumentException("Количество строк с пользователями не совпадает "
+                    + "с полем «Количество пользователей» (" + size + ").");
+        }
         CustomList<User> loaded = new CustomList<>();
-        loaded.add(user);
-        replaceUsers(loaded, new Flash("Коллекция загружена.", "Пользователь: " + user));
+        User last = null;
+        for (int i = 0; i < size; i++) {
+            try {
+                int id = parseInt(ids.get(i), "ID");
+                User user = new User.Builder()
+                        .id(id)
+                        .name(strip(names.get(i)))
+                        .email(strip(emails.get(i)))
+                        .build();
+                loaded.add(user);
+                last = user;
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Пользователь " + (i + 1) + ": " + e.getMessage(), e);
+            }
+        }
+        String details = size == 1
+                ? "Пользователь: " + last
+                : "Вручную: " + size + " " + usersWord(size);
+        replaceUsers(loaded, new Flash("Коллекция загружена.", details));
     }
 
     public synchronized void loadRandom(String rawSize) throws IOException {
@@ -187,7 +209,8 @@ public class WebService {
         if (consumeFlash) {
             flash = null;
         }
-        return new Snapshot(List.copyOf(copy), sort, listDataFiles(), lastCount, currentFlash, activeLoadTab);
+        return new Snapshot(List.copyOf(copy), sort, listDataFiles(), lastCount, currentFlash,
+                activeLoadTab, manualDraft);
     }
 
     /**
@@ -226,6 +249,21 @@ public class WebService {
         lastSort = null;
         lastCount = null;
         flash = newFlash;
+        manualDraft = null;
+    }
+
+    private static ManualDraft createDraft(String rawSize, List<String> ids, List<String> names,
+                                           List<String> emails) {
+        int count = Math.max(ids.size(), Math.max(names.size(), emails.size()));
+        List<ManualRow> rows = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            rows.add(new ManualRow(valueAt(ids, i), valueAt(names, i), valueAt(emails, i)));
+        }
+        return new ManualDraft(rawSize, rows);
+    }
+
+    private static String valueAt(List<String> values, int index) {
+        return index < values.size() ? values.get(index) : "";
     }
 
     private void requireUsers() {
@@ -325,12 +363,22 @@ public class WebService {
     public record CountSummary(User target, long total, int threads) {
     }
 
+    public record ManualRow(String id, String name, String email) {
+    }
+
+    public record ManualDraft(String size, List<ManualRow> rows) {
+        public ManualDraft {
+            rows = List.copyOf(rows);
+        }
+    }
+
     public record Snapshot(
             List<User> users,
             SortSummary sort,
             List<String> files,
             CountSummary count,
             Flash flash,
-            String activeTab) {
+            String activeTab,
+            ManualDraft manualDraft) {
     }
 }

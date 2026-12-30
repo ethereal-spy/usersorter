@@ -80,6 +80,12 @@ class WebServerTest {
         assertTrue(body.contains("id=\"tab-manual\" checked"));
         assertFalse(body.contains("id=\"tab-random\" checked"));
         assertFalse(body.contains("id=\"tab-file\" checked"));
+        assertTrue(body.contains("id=\"manual-form\""));
+        assertTrue(body.contains("id=\"manual-count\""));
+        assertTrue(body.contains("name=\"size\" id=\"manual-count\" min=\"1\" max=\"100\" value=\"1\""));
+        assertTrue(body.contains("id=\"manual-rows\""));
+        assertTrue(body.contains("id=\"manual-row-template\""));
+        assertTrue(body.contains("<legend>Пользователь 1</legend>"));
         assertTrue(body.contains("class=\"status-pill status-pending\""));
         assertTrue(body.contains("id=\"sort-form\""));
         assertTrue(body.contains("form=\"sort-form\""));
@@ -91,13 +97,11 @@ class WebServerTest {
 
     @Test
     void shouldLoadManualUserViaRedirectAndShowFlashOnce() throws Exception {
-        assertRedirect(post("/load/manual", form(
-                "id", "2", "name", " Анна ", "email", " anna@example.org ")));
+        assertRedirect(postManual("1", "2", " Анна ", " anna@example.org "));
 
-        HttpResponse<String> failedBeforeGet = post("/load/manual", form(
-                "id", "0", "name", "Виктор", "email", "viktor@example.org"));
+        HttpResponse<String> failedBeforeGet = postManual("1", "0", "Виктор", "viktor@example.org");
         assertEquals(400, failedBeforeGet.statusCode());
-        assertTrue(failedBeforeGet.body().contains("недопустимый id"));
+        assertTrue(failedBeforeGet.body().contains("Пользователь 1: недопустимый id"));
         assertFalse(failedBeforeGet.body().contains("Коллекция загружена."));
 
         String page = get("/").body();
@@ -105,12 +109,13 @@ class WebServerTest {
         assertTrue(page.contains("anna@example.org"));
         assertTrue(page.contains("id-pill id-pill-even\">2</span>"));
         assertTrue(page.contains("Коллекция загружена."));
+        assertTrue(page.contains("Пользователь: User{id=2, name=&#39;Анна&#39;, email=&#39;anna@example.org&#39;}"));
         assertTrue(page.contains("Коллекция: <strong>1</strong>&nbsp;пользователь"));
         assertTrue(page.contains("1 запись"));
         assertTrue(page.contains("id=\"tab-manual\" checked"));
         assertFalse(get("/").body().contains("Коллекция загружена."));
 
-        assertRedirect(post("/load/manual", form("id", "3", "name", "Виктор", "email", "viktor@example.org")));
+        assertRedirect(postManual("1", "3", "Виктор", "viktor@example.org"));
         String replaced = get("/").body();
         assertTrue(replaced.contains("Виктор"));
         assertFalse(replaced.contains("Анна"));
@@ -118,35 +123,85 @@ class WebServerTest {
     }
 
     @Test
+    void shouldLoadSeveralManualUsersAtOnce() throws Exception {
+        assertRedirect(postManual("2",
+                "4", "Яна", "yana@example.org",
+                "3", "Борис", "boris@example.org"));
+
+        String page = get("/").body();
+        assertEquals(List.of("4", "3"), matches(ID_PATTERN, page));
+        assertEquals(List.of("Яна", "Борис"), matches(NAME_PATTERN, page));
+        assertTrue(page.contains("Коллекция загружена."));
+        assertTrue(page.contains("Вручную: 2 пользователя"));
+        assertTrue(page.contains("Коллекция: <strong>2</strong>&nbsp;пользователя"));
+        assertTrue(page.contains("id=\"tab-manual\" checked"));
+
+        HttpResponse<String> fewerRows = postManual("2", "5", "Глеб", "gleb@example.org");
+        assertEquals(400, fewerRows.statusCode());
+        assertTrue(fewerRows.body().contains("Количество строк с пользователями не совпадает"));
+        assertTrue(get("/").body().contains("Яна"));
+
+        HttpResponse<String> invalidSecond = postManual("2",
+                "5", "Глеб", "gleb@example.org",
+                "6", "А", "gleb@example.org");
+        assertEquals(400, invalidSecond.statusCode());
+        assertTrue(invalidSecond.body().contains("Пользователь 2: недопустимая длина имени"));
+        assertTrue(invalidSecond.body().contains("name=\"size\" id=\"manual-count\" min=\"1\" max=\"100\" value=\"2\""));
+        assertTrue(invalidSecond.body().contains("value=\"5\""));
+        assertTrue(invalidSecond.body().contains("value=\"Глеб\""));
+        assertTrue(invalidSecond.body().contains("value=\"6\""));
+        assertTrue(invalidSecond.body().contains("value=\"А\""));
+        assertTrue(invalidSecond.body().contains("<legend>Пользователь 2</legend>"));
+        String afterError = get("/").body();
+        assertEquals(List.of("Яна", "Борис"), matches(NAME_PATTERN, afterError));
+        assertTrue(afterError.contains("value=\"Глеб\""));
+        assertTrue(afterError.contains("value=\"А\""));
+        assertTrue(afterError.contains("<legend>Пользователь 2</legend>"));
+
+        HttpResponse<String> badSize = postManual("0", "5", "Глеб", "gleb@example.org");
+        assertEquals(400, badSize.statusCode());
+        assertTrue(badSize.body().contains("не меньше 1"));
+
+        HttpResponse<String> missingSize = postRaw("/load/manual",
+                "id=5&name=" + encode("Глеб") + "&email=" + encode("gleb@example.org"));
+        assertEquals(400, missingSize.statusCode());
+        assertTrue(missingSize.body().contains("Не указано поле «Количество пользователей»."));
+
+        assertRedirect(postManual("2",
+                "5", "Глеб", "gleb@example.org",
+                "6", "Вера", "vera@example.org"));
+        String replaced = get("/").body();
+        assertEquals(List.of("5", "6"), matches(ID_PATTERN, replaced));
+        assertTrue(replaced.contains("Глеб"));
+        assertTrue(replaced.contains("Вера"));
+        assertFalse(replaced.contains("Яна"));
+    }
+
+    @Test
     void shouldRejectInvalidManualUserAndKeepPreviousCollection() throws Exception {
-        assertRedirect(post("/load/manual", form("id", "2", "name", "Анна", "email", "anna@example.org")));
+        assertRedirect(postManual("1", "2", "Анна", "anna@example.org"));
         get("/");
 
-        HttpResponse<String> idRange = post("/load/manual", form(
-                "id", "0", "name", "Виктор", "email", "viktor@example.org"));
+        HttpResponse<String> idRange = postManual("1", "0", "Виктор", "viktor@example.org");
         assertEquals(400, idRange.statusCode());
         assertTrue(idRange.body().contains("недопустимый id"));
         assertTrue(idRange.body().contains("допустимый диапазон 1-1000000"));
         assertEquals("no-store", idRange.headers().firstValue("Cache-Control").orElse(""));
         assertTrue(get("/").body().contains("Анна"));
 
-        HttpResponse<String> badId = post("/load/manual", form(
-                "id", "abc", "name", "Виктор", "email", "viktor@example.org"));
+        HttpResponse<String> badId = postManual("1", "abc", "Виктор", "viktor@example.org");
         assertEquals(400, badId.statusCode());
         assertTrue(badId.body().contains("Поле «ID» должно быть целым числом."));
 
-        HttpResponse<String> missingId = post("/load/manual", form(
-                "name", "Виктор", "email", "viktor@example.org"));
+        HttpResponse<String> missingId = postManual("1", "", "Виктор", "viktor@example.org");
         assertEquals(400, missingId.statusCode());
         assertTrue(missingId.body().contains("Не указано поле «ID»."));
 
-        HttpResponse<String> badName = post("/load/manual", form(
-                "id", "3", "name", "A", "email", "viktor@example.org"));
+        HttpResponse<String> badName = postManual("1", "3", "A", "viktor@example.org");
         assertEquals(400, badName.statusCode());
         assertTrue(badName.body().contains("недопустимая длина имени"));
 
-        HttpResponse<String> badEmail = post("/load/manual", form(
-                "id", "3", "name", "Виктор", "email", "bad"));
+        HttpResponse<String> badEmail = postManual("1", "3", "Виктор", "bad");
         assertEquals(400, badEmail.statusCode());
         assertTrue(badEmail.body().contains("некорректный email"));
         assertTrue(get("/").body().contains("Анна"));
@@ -336,7 +391,7 @@ class WebServerTest {
         assertEquals(400, empty.statusCode());
         assertTrue(empty.body().contains("Сначала загрузите пользователей."));
 
-        assertRedirect(post("/load/manual", form("id", "2", "name", "Анна", "email", "anna@example.org")));
+        assertRedirect(postManual("1", "2", "Анна", "anna@example.org"));
         get("/");
 
         HttpResponse<String> badField = post("/sort", form("field", "UNKNOWN", "algorithm", "BUBBLE", "mode", "even"));
@@ -446,7 +501,7 @@ class WebServerTest {
 
     @Test
     void shouldResetSortAndCountAfterNewLoad() throws Exception {
-        assertRedirect(post("/load/manual", form("id", "2", "name", "Анна", "email", "anna@example.org")));
+        assertRedirect(postManual("1", "2", "Анна", "anna@example.org"));
         get("/");
         assertRedirect(post("/sort", form("field", "ID", "algorithm", "BUBBLE", "mode", "normal")));
         get("/");
@@ -583,7 +638,7 @@ class WebServerTest {
     void shouldEscapeDynamicValuesInRenderedPage() {
         WebService.Snapshot snapshot = new WebService.Snapshot(
                 List.of(), null, List.of("a&b\".txt"), null,
-                new WebService.Flash("<b>Готово</b>", "x < y & \"z\""), "file");
+                new WebService.Flash("<b>Готово</b>", "x < y & \"z\""), "file", null);
 
         String html = PageRenderer.render(snapshot, null);
 
@@ -605,6 +660,55 @@ class WebServerTest {
         assertEquals("", parsed.get("empty"));
     }
 
+    @Test
+    void shouldParseRepeatedFormFieldsInOrder() {
+        Map<String, List<String>> parsed = WebServer.parseFormValues(
+                "size=2&id=4&name=%D0%AF%D0%BD%D0%B0&email=yana%40example.org"
+                        + "&id=3&name=%D0%91%D0%BE%D1%80%D0%B8%D1%81&email=boris%40example.org");
+
+        assertEquals(List.of("2"), parsed.get("size"));
+        assertEquals(List.of("4", "3"), parsed.get("id"));
+        assertEquals(List.of("Яна", "Борис"), parsed.get("name"));
+        assertEquals(List.of("yana@example.org", "boris@example.org"), parsed.get("email"));
+    }
+
+    @Test
+    void shouldRenderManualRowsTemplateAndCountControls() {
+        WebService.Snapshot snapshot = new WebService.Snapshot(
+                List.of(), null, List.of(), null, null, "manual", null);
+
+        String html = PageRenderer.render(snapshot, null);
+
+        assertEquals(2, countOccurrences(html, "<fieldset class=\"manual-row\">"));
+        assertTrue(html.contains("<template id=\"manual-row-template\">"));
+        assertTrue(html.contains("name=\"size\" id=\"manual-count\" min=\"1\" max=\"100\" value=\"1\""));
+        assertTrue(html.contains("<legend>Пользователь 1</legend>"));
+        assertTrue(html.contains("id=\"manual-form\""));
+        assertTrue(html.contains("Введённые пользователи заменят текущую коллекцию"));
+    }
+
+    @Test
+    void shouldPrefillManualFormFromDraftAndEscapeValues() {
+        WebService.ManualDraft draft = new WebService.ManualDraft("2", List.of(
+                new WebService.ManualRow("4", "Яна", "yana@example.org"),
+                new WebService.ManualRow("5", "A <b>&\"x\"", "bad@")));
+        WebService.Snapshot snapshot = new WebService.Snapshot(
+                List.of(), null, List.of(), null, null, "manual", draft);
+
+        String html = PageRenderer.render(snapshot, "ошибка");
+
+        assertTrue(html.contains("name=\"size\" id=\"manual-count\" min=\"1\" max=\"100\" value=\"2\""));
+        assertTrue(html.contains("value=\"4\""));
+        assertTrue(html.contains("value=\"Яна\""));
+        assertTrue(html.contains("value=\"yana@example.org\""));
+        assertTrue(html.contains("value=\"5\""));
+        assertTrue(html.contains("value=\"A &lt;b&gt;&amp;&quot;x&quot;\""));
+        assertTrue(html.contains("value=\"bad@\""));
+        assertTrue(html.contains("<legend>Пользователь 2</legend>"));
+        assertEquals(3, countOccurrences(html, "<fieldset class=\"manual-row\">"));
+        assertFalse(html.contains("A <b>&\"x\""));
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(base.resolve(path)).GET().build();
         return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -616,6 +720,16 @@ class WebServerTest {
                 .reduce((left, right) -> left + "&" + right)
                 .orElse("");
         return postRaw(path, body);
+    }
+
+    private HttpResponse<String> postManual(String rawSize, String... idsNamesEmails) throws Exception {
+        StringBuilder body = new StringBuilder("size=").append(encode(rawSize));
+        for (int i = 0; i < idsNamesEmails.length; i += 3) {
+            body.append("&id=").append(encode(idsNamesEmails[i]))
+                    .append("&name=").append(encode(idsNamesEmails[i + 1]))
+                    .append("&email=").append(encode(idsNamesEmails[i + 2]));
+        }
+        return postRaw("/load/manual", body.toString());
     }
 
     private HttpResponse<String> postRaw(String path, String body) throws Exception {

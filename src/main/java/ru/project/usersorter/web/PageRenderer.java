@@ -25,6 +25,29 @@ final class PageRenderer {
                 text-align: center;
                 color: var(--muted);
             }
+
+            .manual-rows {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .manual-row {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .manual-row + .manual-row {
+                padding-top: 12px;
+                border-top: 1px dashed var(--border);
+            }
+
+            .manual-row legend {
+                margin-bottom: 0;
+                font-size: 12px;
+                color: var(--muted);
+            }
             """;
 
     private PageRenderer() {
@@ -55,7 +78,7 @@ final class PageRenderer {
                 """);
         appendTopbar(html, snapshot);
         appendAlert(html, snapshot.flash(), error);
-        appendLoadCard(html, snapshot.files(), snapshot.activeTab());
+        appendLoadCard(html, snapshot.files(), snapshot.activeTab(), snapshot.manualDraft());
         appendCollectionCard(html, snapshot.users());
         appendSortCard(html, snapshot.sort());
         appendSaveCard(html, snapshot.sort() != null && !snapshot.users().isEmpty());
@@ -139,7 +162,8 @@ final class PageRenderer {
         }
     }
 
-    private static void appendLoadCard(StringBuilder html, List<String> files, String activeTab) {
+    private static void appendLoadCard(StringBuilder html, List<String> files, String activeTab,
+                                       WebService.ManualDraft draft) {
         html.append("""
                     <div class="grid-top">
                         <section class="card" aria-labelledby="load-title">
@@ -163,21 +187,28 @@ final class PageRenderer {
                                 </div>
 
                                 <div class="tab-panels">
-                                    <form class="tab-panel panel-manual" method="post" action="/load/manual">
+                                    <form class="tab-panel panel-manual" id="manual-form" method="post" action="/load/manual">
                                         <label class="field">
-                                            <span>ID</span>
-                                            <input type="number" name="id" min="1" max="1000000" placeholder="Например, 12">
-                                        </label>
-                                        <label class="field">
-                                            <span>Имя</span>
-                                            <input type="text" name="name" maxlength="50" placeholder="Например, Алексей">
-                                        </label>
-                                        <label class="field">
-                                            <span>Email</span>
-                                            <input type="email" name="email" maxlength="254" placeholder="alexey@example.org">
-                                        </label>
-                                        <button class="btn btn-primary btn-block" type="submit">Загрузить пользователя</button>
-                                        <p class="hint">ID — от 1 до 1 000 000; имя — 2–50 символов; email — латиница, цифры и <code>_ . % + -</code>.</p>
+                                            <span>Количество пользователей</span>
+                """);
+        String draftSize = draft != null && draft.size() != null ? draft.size() : "1";
+        html.append("                                            <input type=\"number\" name=\"size\" id=\"manual-count\" min=\"1\" max=\"100\" value=\"")
+                .append(escape(draftSize))
+                .append("\">\n                                        </label>\n")
+                .append("                                        <div class=\"manual-rows\" id=\"manual-rows\">\n");
+        List<WebService.ManualRow> draftRows = draft != null ? draft.rows() : List.of();
+        int rowCount = Math.max(1, Math.max(parseRowCount(draft != null ? draft.size() : null), draftRows.size()));
+        for (int i = 0; i < rowCount; i++) {
+            WebService.ManualRow row = i < draftRows.size() ? draftRows.get(i) : new WebService.ManualRow("", "", "");
+            appendManualRow(html, "Пользователь " + (i + 1), row, "                                            ");
+        }
+        html.append("                                        </div>\n")
+                .append("                                        <template id=\"manual-row-template\">\n");
+        appendManualRow(html, "Пользователь", new WebService.ManualRow("", "", ""), "                                            ");
+        html.append("""
+                                        </template>
+                                        <button class="btn btn-primary btn-block" type="submit">Загрузить пользователей</button>
+                                        <p class="hint">ID — от 1 до 1 000 000; имя — 2–50 символов; email — латиница, цифры и <code>_ . % + -</code>. Введённые пользователи заменят текущую коллекцию (до 100 за раз).</p>
                                     </form>
 
                                     <form class="tab-panel panel-random" method="post" action="/load/random">
@@ -217,6 +248,52 @@ final class PageRenderer {
                             </div>
                         </section>
                 """);
+    }
+
+    private static void appendManualRow(StringBuilder html, String legend, WebService.ManualRow row,
+                                        String indent) {
+        html.append(indent).append("<fieldset class=\"manual-row\">\n")
+                .append(indent).append("    <legend>").append(escape(legend)).append("</legend>\n")
+                .append(indent).append("    <label class=\"field\">\n")
+                .append(indent).append("        <span>ID</span>\n")
+                .append(indent).append("        <input type=\"number\" name=\"id\" min=\"1\" max=\"1000000\" placeholder=\"Например, 12\"");
+        appendInputValue(html, row.id());
+        html.append(">\n")
+                .append(indent).append("    </label>\n")
+                .append(indent).append("    <label class=\"field\">\n")
+                .append(indent).append("        <span>Имя</span>\n")
+                .append(indent).append("        <input type=\"text\" name=\"name\" maxlength=\"50\" placeholder=\"Например, Алексей\"");
+        appendInputValue(html, row.name());
+        html.append(">\n")
+                .append(indent).append("    </label>\n")
+                .append(indent).append("    <label class=\"field\">\n")
+                .append(indent).append("        <span>Email</span>\n")
+                .append(indent).append("        <input type=\"email\" name=\"email\" maxlength=\"254\" placeholder=\"alexey@example.org\"");
+        appendInputValue(html, row.email());
+        html.append(">\n")
+                .append(indent).append("    </label>\n")
+                .append(indent).append("</fieldset>\n");
+    }
+
+    private static void appendInputValue(StringBuilder html, String value) {
+        if (value != null && !value.isEmpty()) {
+            html.append(" value=\"").append(escape(value)).append('"');
+        }
+    }
+
+    private static int parseRowCount(String rawSize) {
+        if (rawSize == null) {
+            return 1;
+        }
+        try {
+            int size = Integer.parseInt(rawSize.strip());
+            if (size >= 1 && size <= 100) {
+                return size;
+            }
+        } catch (NumberFormatException ignored) {
+            // некорректное количество покажем в поле ввода, строки оставим по умолчанию
+        }
+        return 1;
     }
 
     private static void appendTabInput(StringBuilder html, String id, String tab, String activeTab) {
