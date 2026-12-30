@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +29,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * отвечает редиректом 303 на {@code /} (Post/Redirect/Get).
  * Ошибки {@link IllegalArgumentException} возвращаются с кодом 400,
  * {@link IOException} — с кодом 500.</p>
+ *
+ * <p>Если сервер создан с {@link TestDashboard} (dev-режим), дополнительно
+ * доступны {@code GET /tests/status} (JSON) и {@code POST /tests/run}
+ * (запуск тестов и редирект на {@code /?tab=tests}), а на странице появляется
+ * вкладка «Тесты». Такой сервер слушает только loopback-интерфейс.</p>
  */
 public final class WebServer implements AutoCloseable {
 
@@ -38,6 +44,7 @@ public final class WebServer implements AutoCloseable {
     private final HttpServer server;
     private final ExecutorService executor;
     private final WebService service;
+    private final TestDashboard testDashboard;
     private final AtomicBoolean stopped = new AtomicBoolean();
 
     /**
@@ -48,8 +55,25 @@ public final class WebServer implements AutoCloseable {
      * @throws IOException если не удалось открыть порт
      */
     public WebServer(int port, Path dataDir) throws IOException {
+        this(port, dataDir, null);
+    }
+
+    /**
+     * Создаёт сервер на указанном порту; при передаче {@code testDashboard}
+     * включает dev-вкладку «Тесты» и слушает только {@code 127.0.0.1}.
+     *
+     * @param port          порт; {@code 0} означает выбрать свободный порт автоматически
+     * @param dataDir       папка для чтения и записи файлов
+     * @param testDashboard панель тестов или {@code null}, чтобы отключить её
+     * @throws IOException если не удалось открыть порт
+     */
+    public WebServer(int port, Path dataDir, TestDashboard testDashboard) throws IOException {
         this.service = new WebService(dataDir);
-        this.server = HttpServer.create(new InetSocketAddress(port), 0);
+        this.testDashboard = testDashboard;
+        InetSocketAddress address = testDashboard == null
+                ? new InetSocketAddress(port)
+                : new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), port);
+        this.server = HttpServer.create(address, 0);
         this.executor = Executors.newFixedThreadPool(4, runnable -> {
             Thread thread = new Thread(runnable, "usersorter-web");
             thread.setDaemon(true);
@@ -73,6 +97,15 @@ public final class WebServer implements AutoCloseable {
      */
     public int port() {
         return server.getAddress().getPort();
+    }
+
+    /**
+     * Возвращает адрес, на котором слушает сервер (для проверок в тестах).
+     *
+     * @return локальный адрес привязки
+     */
+    InetAddress bindAddress() {
+        return server.getAddress().getAddress();
     }
 
     /**
@@ -114,7 +147,43 @@ public final class WebServer implements AutoCloseable {
                 sendError(exchange, 405, "Метод не поддерживается.", "GET");
                 return;
             }
-            sendHtml(exchange, 200, PageRenderer.render(service.snapshotForGet(), null));
+            boolean testsTab = false;
+            if (testDashboard != null) {
+                Map<String, String> query = parseForm(exchange.getRequestURI().getRawQuery());
+                testsTab = "tests".equals(query.get("tab"));
+            }
+            sendHtml(exchange, 200, PageRenderer.render(service.snapshotForGet(), null,
+                    testDashboard == null ? null : testDashboard.snapshot(), testsTab));
+            return;
+        }
+
+        if ("/tests/status".equals(path)) {
+            if (testDashboard == null) {
+                sendError(exchange, 404, "Страница не найдена.", null);
+                return;
+            }
+            if (!"GET".equals(method)) {
+                sendError(exchange, 405, "Метод не поддерживается.", "GET");
+                return;
+            }
+            sendJson(exchange, 200, TestDashboardJson.toJson(testDashboard.snapshot()));
+            return;
+        }
+
+        if ("/tests/run".equals(path)) {
+            if (testDashboard == null) {
+                sendError(exchange, 404, "Страница не найдена.", null);
+                return;
+            }
+            if (!"POST".equals(method)) {
+                sendError(exchange, 405, "Метод не поддерживается.", "POST");
+                return;
+            }
+            readBody(exchange);
+            testDashboard.startRun();
+            exchange.getResponseHeaders().set("Location", "/?tab=tests");
+            exchange.getResponseHeaders().set("Cache-Control", "no-store");
+            exchange.sendResponseHeaders(303, -1);
             return;
         }
 
@@ -202,7 +271,20 @@ public final class WebServer implements AutoCloseable {
         if (allow != null) {
             exchange.getResponseHeaders().set("Allow", allow);
         }
-        sendHtml(exchange, status, PageRenderer.render(service.snapshotForError(), message));
+        sendHtml(exchange, status, PageRenderer.render(service.snapshotForError(), message,
+                testDashboard == null ? null : testDashboard.snapshot(), false));
+    }
+
+    private static void sendJson(HttpExchange exchange, int status, String json) throws IOException {
+        byte[] body = json.getBytes(StandardCharsets.UTF_8);
+        Headers headers = exchange.getResponseHeaders();
+        headers.set("Content-Type", "application/json; charset=UTF-8");
+        headers.set("Cache-Control", "no-store");
+        headers.set("X-Content-Type-Options", "nosniff");
+        exchange.sendResponseHeaders(status, body.length);
+        try (OutputStream output = exchange.getResponseBody()) {
+            output.write(body);
+        }
     }
 
     private static void sendHtml(HttpExchange exchange, int status, String html) throws IOException {
