@@ -106,7 +106,7 @@ public class EvenOddSortTest {
 
         EvenOddSort evenOddSort = new EvenOddSort(new BubbleSort<>(),User::getId);
 
-        assertThrows(NullPointerException.class, () -> {
+        assertThrows(IllegalArgumentException.class, () -> {
             evenOddSort.sort(null,Comparator.comparing(User::getId));
         });
     }
@@ -121,7 +121,7 @@ public class EvenOddSortTest {
 
         EvenOddSort evenOddSort = new EvenOddSort(new BubbleSort<>(),User::getId);
 
-        assertThrows(NullPointerException.class, () -> {
+        assertThrows(IllegalArgumentException.class, () -> {
             evenOddSort.sort(users,Comparator.comparing(User::getId));
         });
 
@@ -139,7 +139,7 @@ public class EvenOddSortTest {
 
         EvenOddSort evenOddSort = new EvenOddSort(new BubbleSort<>(),User::getId);
 
-        assertThrows(NullPointerException.class, () -> {
+        assertThrows(IllegalArgumentException.class, () -> {
             evenOddSort.sort(users,null);
         });
 

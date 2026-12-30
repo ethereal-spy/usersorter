@@ -10,6 +10,7 @@ import ru.project.usersorter.model.User;
 import java.io.EOFException;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -51,6 +52,23 @@ class FileUserDataSourceTest {
         assertTrue(error.getMessage().contains("Строка 4"), error.getMessage());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"2147483648", "-2147483649", "99999999999999999999", "abc", ""})
+    void shouldExplainWhenIdCannotBeParsedAsInt(String id) throws IOException {
+        FileUserDataSource input = source("# блок\n" + id + ";Иван;ivan@example.org");
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> input.load(1));
+
+        assertEquals("Строка 2. Для ID ожидается целое число в допустимых пределах.", error.getMessage());
+        assertInstanceOf(NumberFormatException.class, error.getCause());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 1_000_000})
+    void shouldAcceptIdAtEitherBoundary(int id) throws IOException {
+        FileUserDataSource input = source(id + ";Иван;ivan@example.org");
+        assertEquals(id, input.load(1).get(0).getId());
+    }
+
     @Test
     void shouldReportRequestedAndAvailableCountsWhenFileIsTooShort() throws IOException {
         FileUserDataSource input = source("# блок\n1;Анна;a@example.org\n\n");
@@ -67,8 +85,18 @@ class FileUserDataSourceTest {
     }
 
     @Test
-    void shouldPropagateFileReadError() {
-        FileUserDataSource input = new FileUserDataSource(directory.resolve("missing.txt"));
-        assertThrows(IOException.class, () -> input.load(1));
+    void shouldExplainMissingFileAndPreserveCause() {
+        Path path = directory.resolve("-");
+        FileUserDataSource input = new FileUserDataSource(path);
+        IOException error = assertThrows(IOException.class, () -> input.load(1));
+
+        assertEquals("Файл не найден: " + path, error.getMessage());
+        assertInstanceOf(NoSuchFileException.class, error.getCause());
+    }
+
+    @Test
+    void shouldReadExistingFileNamedHyphen() throws IOException {
+        Path path = Files.writeString(directory.resolve("-"), "7;Иван;ivan@example.org");
+        assertEquals(7, new FileUserDataSource(path).load(1).get(0).getId());
     }
 }

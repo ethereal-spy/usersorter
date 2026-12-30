@@ -8,7 +8,9 @@ import java.io.IOException;
 import java.io.LineNumberReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -60,6 +62,10 @@ public class FileUserDataSource implements UserDataSource {
                     .limit(size)
                     .map(line -> parseUser(line, reader.getLineNumber()))
                     .forEachOrdered(users::add);
+        } catch (NoSuchFileException e) {
+            throw new IOException("Файл не найден: " + filePath, e);
+        } catch (AccessDeniedException e) {
+            throw new IOException("Нет прав на чтение файла: " + filePath, e);
         } catch (UncheckedIOException e) {
             throw e.getCause();
         }
@@ -82,7 +88,8 @@ public class FileUserDataSource implements UserDataSource {
                     .email(fields[2].strip())
                     .build();
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Строка " + lineNumber + ". ID должен быть целым числом", e);
+            throw new IllegalArgumentException(
+                    "Строка " + lineNumber + ". Для ID ожидается целое число в допустимых пределах.", e);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Строка " + lineNumber + ". " + e.getMessage(), e);
         }
