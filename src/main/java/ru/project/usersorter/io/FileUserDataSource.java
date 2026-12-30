@@ -2,6 +2,7 @@ package ru.project.usersorter.io;
 
 import ru.project.usersorter.collection.CustomList;
 import ru.project.usersorter.model.User;
+import ru.project.usersorter.validation.Validator;
 
 import java.io.EOFException;
 import java.io.IOException;
@@ -77,14 +78,23 @@ public class FileUserDataSource implements UserDataSource {
                 throw new IllegalArgumentException("Ожидается запись в формате id;name;email");
             }
             return new User.Builder()
-                    .id(Integer.parseInt(fields[0].strip()))
+                    .id(parseId(fields[0]))
                     .name(fields[1])
                     .email(fields[2].strip())
                     .build();
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Строка " + lineNumber + ". ID должен быть целым числом", e);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Строка " + lineNumber + ". " + e.getMessage(), e);
+        }
+    }
+
+    private int parseId(String value) {
+        try {
+            int id = Integer.parseInt(value.strip());
+            Validator.validateId(id);
+            return id;
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "Для ID ожидается целое число в допустимых пределах (от 1 до 1 000 000).", e);
         }
     }
 }

@@ -51,6 +51,24 @@ class FileUserDataSourceTest {
         assertTrue(error.getMessage().contains("Строка 4"), error.getMessage());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "1000001", "2147483648", "99999999999999999999", "abc"})
+    void shouldExplainAllowedRangeForInvalidId(String id) throws IOException {
+        FileUserDataSource input = source("# блок\n" + id + ";Иван;ivan@example.org");
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> input.load(1));
+
+        assertTrue(error.getMessage().contains("Строка 2"));
+        assertTrue(error.getMessage().contains("ожидается целое число в допустимых пределах"));
+        assertTrue(error.getMessage().contains("от 1 до 1 000 000"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 1_000_000})
+    void shouldAcceptIdAtEitherBoundary(int id) throws IOException {
+        FileUserDataSource input = source(id + ";Иван;ivan@example.org");
+        assertEquals(id, input.load(1).get(0).getId());
+    }
+
     @Test
     void shouldReportRequestedAndAvailableCountsWhenFileIsTooShort() throws IOException {
         FileUserDataSource input = source("# блок\n1;Анна;a@example.org\n\n");
