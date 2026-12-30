@@ -53,14 +53,13 @@ class FileUserDataSourceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "1000001", "2147483648", "99999999999999999999", "abc"})
-    void shouldExplainAllowedRangeForInvalidId(String id) throws IOException {
+    @ValueSource(strings = {"2147483648", "-2147483649", "99999999999999999999", "abc", ""})
+    void shouldExplainWhenIdCannotBeParsedAsInt(String id) throws IOException {
         FileUserDataSource input = source("# блок\n" + id + ";Иван;ivan@example.org");
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> input.load(1));
 
-        assertTrue(error.getMessage().contains("Строка 2"));
-        assertTrue(error.getMessage().contains("ожидается целое число в допустимых пределах"));
-        assertTrue(error.getMessage().contains("от 1 до 1 000 000"));
+        assertEquals("Строка 2. Для ID ожидается целое число в допустимых пределах.", error.getMessage());
+        assertInstanceOf(NumberFormatException.class, error.getCause());
     }
 
     @ParameterizedTest
