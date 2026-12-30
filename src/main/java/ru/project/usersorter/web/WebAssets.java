@@ -887,5 +887,128 @@ final class WebAssets {
                     }
                 });
             })();
+
+            // Ручной ввод: количество пользователей и строки ID / Имя / Email.
+            (function () {
+                const MAX_ROWS = 100;
+                const form = document.getElementById('manual-form');
+                const countInput = document.getElementById('manual-count');
+                const rows = document.getElementById('manual-rows');
+                const template = document.getElementById('manual-row-template');
+                if (!form || !countInput || !rows || !template) {
+                    return;
+                }
+                function normalizedCount() {
+                    const parsed = parseInt(countInput.value, 10);
+                    if (isNaN(parsed) || parsed < 1) {
+                        return 1;
+                    }
+                    return Math.min(MAX_ROWS, parsed);
+                }
+                function refresh(forceInput) {
+                    const count = normalizedCount();
+                    if (forceInput || String(count) !== countInput.value) {
+                        countInput.value = String(count);
+                    }
+                    while (rows.children.length > count) {
+                        rows.removeChild(rows.lastElementChild);
+                    }
+                    while (rows.children.length < count) {
+                        const index = rows.children.length + 1;
+                        const fragment = template.content.cloneNode(true);
+                        const legend = fragment.querySelector('legend');
+                        if (legend) {
+                            legend.textContent = 'Пользователь ' + index;
+                        }
+                        rows.appendChild(fragment);
+                    }
+                }
+                countInput.addEventListener('input', () => {
+                    const parsed = parseInt(countInput.value, 10);
+                    if (!isNaN(parsed) && parsed >= 1) {
+                        refresh(false);
+                    }
+                });
+                countInput.addEventListener('change', () => refresh(true));
+                function checkId(value) {
+                    const trimmed = value.trim();
+                    if (trimmed === '') {
+                        return 'Не указано поле «ID».';
+                    }
+                    if (!/^[+-]?\\d+$/.test(trimmed)) {
+                        return 'Поле «ID» должно быть целым числом.';
+                    }
+                    const number = Number(trimmed);
+                    if (number < 1 || number > 1000000) {
+                        return 'недопустимый id, допустимый диапазон 1-1000000';
+                    }
+                    return '';
+                }
+                function checkName(value) {
+                    const trimmed = value.trim();
+                    if (!/[A-Za-zА-Яа-яЁё]/.test(trimmed)) {
+                        return 'имя не может быть пустым и должно содержать хотя бы одну букву';
+                    }
+                    if (trimmed.length < 2 || trimmed.length > 50) {
+                        return 'недопустимая длина имени, допустимая длина 2-50 символов';
+                    }
+                    if (!/^[A-Za-zА-Яа-яЁё -]+$/.test(trimmed)) {
+                        return 'имя содержит недопустимые символы, допустимы: буквы (кир. и лат.), пробел и дефис';
+                    }
+                    return '';
+                }
+                function checkEmail(value) {
+                    const trimmed = value.trim();
+                    if (trimmed === '') {
+                        return 'email не может быть пустой';
+                    }
+                    if (trimmed.length > 254) {
+                        return 'недопустимая длина email, допустимая длина 6-254 символа';
+                    }
+                    if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/.test(trimmed)) {
+                        return 'некорректный email: ожидается формат name@example.com (латиница, цифры, _.%+-; после последней точки - минимум 2 буквы)';
+                    }
+                    return '';
+                }
+                function validateRow(row) {
+                    const idInput = row.querySelector('input[name="id"]');
+                    const nameInput = row.querySelector('input[name="name"]');
+                    const emailInput = row.querySelector('input[name="email"]');
+                    const idError = checkId(idInput.value);
+                    const nameError = checkName(nameInput.value);
+                    const emailError = checkEmail(emailInput.value);
+                    idInput.setCustomValidity(idError);
+                    nameInput.setCustomValidity(nameError);
+                    emailInput.setCustomValidity(emailError);
+                    if (idError) {
+                        return idInput;
+                    }
+                    if (nameError) {
+                        return nameInput;
+                    }
+                    return emailError ? emailInput : null;
+                }
+                form.noValidate = true;
+                form.addEventListener('input', (event) => {
+                    if (event.target && event.target.setCustomValidity) {
+                        event.target.setCustomValidity('');
+                    }
+                });
+                form.addEventListener('submit', (event) => {
+                    refresh(true);
+                    let firstInvalid = null;
+                    for (const row of rows.children) {
+                        const invalid = validateRow(row);
+                        if (!firstInvalid && invalid) {
+                            firstInvalid = invalid;
+                        }
+                    }
+                    if (firstInvalid) {
+                        event.preventDefault();
+                        firstInvalid.reportValidity();
+                    }
+                });
+                refresh(true);
+            })();
         """;
 }
