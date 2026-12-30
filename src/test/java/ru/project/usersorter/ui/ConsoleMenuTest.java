@@ -11,6 +11,7 @@ import ru.project.usersorter.io.TestUsers;
 import ru.project.usersorter.io.UserDataSource;
 import ru.project.usersorter.model.User;
 import ru.project.usersorter.model.UserField;
+import ru.project.usersorter.service.MenuActions;
 import ru.project.usersorter.sort.SortStrategy;
 
 import java.io.ByteArrayOutputStream;
@@ -172,12 +173,12 @@ class ConsoleMenuTest {
         private int threads;
 
         @Override
-        CustomList<User> load(UserDataSource source, int size) throws IOException {
+        public CustomList<User> load(UserDataSource source, int size) throws IOException {
             return TestUsers.load(source, size);
         }
 
         @Override
-        void sort(CustomList<User> users, UserField field, SortStrategy<User> algorithm, boolean evenOnly) {
+        public void sort(CustomList<User> users, UserField field, SortStrategy<User> algorithm, boolean evenOnly) {
             this.evenOnly = evenOnly;
             if (!evenOnly) {
                 super.sort(users, field, algorithm, false);
@@ -185,7 +186,7 @@ class ConsoleMenuTest {
         }
 
         @Override
-        void append(Path file, CustomList<User> users, String algorithm, String field, String mode) throws IOException {
+        public void append(Path file, CustomList<User> users, String algorithm, String field, String mode) throws IOException {
             if (writeError) {
                 writeError = false;
                 throw new IOException("Ошибка записи");
@@ -198,7 +199,7 @@ class ConsoleMenuTest {
         }
 
         @Override
-        long count(CustomList<User> users, User target, int threads) {
+        public long count(CustomList<User> users, User target, int threads) {
             if (countUnavailable) {
                 throw new UnsupportedOperationException();
             }
