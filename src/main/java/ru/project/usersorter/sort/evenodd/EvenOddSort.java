@@ -30,17 +30,24 @@ public class EvenOddSort implements SortStrategy<User> {
      *
      * @param data       коллекция пользователей
      * @param comparator компаратор для сортировки
-     * @throws NullPointerException если коллекция, компаратор
-     *                              или один из пользователей равен null
+     * @throws IllegalArgumentException если коллекция, компаратор
+     *                                  или один из пользователей равен null
      */
     @Override
     public void sort(CustomList<User> data, Comparator<? super User> comparator) {
 
-        Objects.requireNonNull(data, "Коллекция пользователей не может быть null");
-        Objects.requireNonNull(comparator, "Компаратор не может быть null");
+        if (data == null) {
+            throw new IllegalArgumentException("Коллекция пользователей не может быть null");
+        }
+
+        if (comparator == null) {
+            throw new IllegalArgumentException("Компаратор не может быть null");
+        }
 
         for (User user : data) {
-            Objects.requireNonNull(user, "Пользователь в коллекции не может быть null");
+            if (user == null) {
+                throw new IllegalArgumentException("Пользователь в коллекции не может быть null");
+            }
         }
 
         if (data.size() < 2) {
