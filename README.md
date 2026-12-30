@@ -17,7 +17,7 @@
 
 - Java 17
 - Maven
-- JUnit 5 (тесты)
+- JUnit 5 (тесты; JUnit Platform Launcher используется только в dev-режиме для вкладки «Тесты»)
 - NIO (`java.nio.file`) для чтения и записи файлов
 - Многопоточность (`ExecutorService`)
 - Встроенный HTTP-сервер JDK (`com.sun.net.httpserver.HttpServer`), HTML/CSS/JS без сторонних библиотек
@@ -69,10 +69,14 @@ src/main/java/ru/project/usersorter/
 │   └── evenodd/ EvenOddSort
 ├── ui/ ConsoleMenu
 ├── validation/ Validator
-├── web/ WebServer, WebService, PageRenderer, WebAssets
+├── web/ WebServer, WebService, PageRenderer, WebAssets, TestDashboard
 ├── Main.java
 └── WebMain.java
 ```
+
+В `src/test/java` также лежит dev-точка входа `TestDashboardMain` и реализация
+`web/JUnitTestDashboard` поверх JUnit Platform Launcher: основной код приложения от JUnit
+не зависит.
 
 `MenuActions` — общий слой между `ConsoleMenu` и `WebService`: загрузка, сортировка,
 дозапись в файл и подсчёт вхождений вызывают одни и те же модули.
@@ -126,6 +130,27 @@ java -cp target/classes ru.project.usersorter.WebMain 9090
 В IntelliJ IDEA можно запустить `Main.main()` или `WebMain.main()`; рабочая папка проекта
 должна быть корнем репозитория, чтобы папка `data/` находилась рядом.
 
+### Dev-режим с вкладкой «Тесты»
+
+Для запуска JUnit-тестов из браузера есть отдельная точка входа `TestDashboardMain`
+(лежит в `src/test/java`, поэтому JUnit и тестовые классы доступны только ей):
+
+```text
+src/test/java/ru/project/usersorter/TestDashboardMain.java
+```
+
+Запустите `TestDashboardMain.main()` из IntelliJ IDEA (рабочая папка — корень репозитория)
+или из командной строки с тестовым classpath; порт по умолчанию `8080`, другой порт
+передаётся первым аргументом. После запуска откройте `http://127.0.0.1:8080/?tab=tests`.
+
+- В dev-режиме сервер слушает только `127.0.0.1`; вкладка «Тесты» и маршруты
+  `/tests/status`, `/tests/run` в обычном `WebMain` недоступны (`404`).
+- Доступны `GET /tests/status` (JSON с состоянием прогона) и `POST /tests/run`
+  (запуск всех тестов пакета `ru.project.usersorter` в фоновом потоке, один прогон за раз).
+- На вкладке видны счётчики «Всего / Успешно / Провалено / Пропущено», список классов и
+  методов со статусами, длительностью и раскрывающейся ошибкой; во время прогона страница
+  опрашивает `/tests/status`.
+
 ## Веб-интерфейс
 
 Запускается классом `WebMain`, доступен по адресу `http://localhost:8080/` (порт можно
@@ -149,6 +174,7 @@ java -cp target/classes ru.project.usersorter.WebMain 9090
   введённые значения сохраняются в форме для исправления.
 
 Маршруты: `GET /`; `POST /load/manual`, `/load/random`, `/load/file`, `/sort`, `/save`, `/count`.
+Только в dev-режиме (`TestDashboardMain`): `GET /tests/status`, `POST /tests/run`.
 
 ## Тесты
 
@@ -159,4 +185,9 @@ java -cp target/classes ru.project.usersorter.WebMain 9090
 - файловые тесты используют `@TempDir` и не пишут в реальные пути проекта;
 - веб-тесты (`web/WebServerTest`, `web/WebServiceTest`) поднимают сервер на порту `0`
   и работают через `java.net.http.HttpClient`: маршруты, редиректы, ошибки `400`/`500`,
-  экранирование HTML, защита путей и сброс состояния.
+  экранирование HTML, защита путей и сброс состояния;
+- dev-панель тестов проверяют `web/JUnitTestDashboardTest` (сбор результатов, ошибки,
+  пропуски, JSON) и `web/WebServerDashboardTest` (маршруты, вкладка, loopback-привязка,
+  отсутствие вкладки в обычном режиме). Мини-наборы `DashboardPassingFixture` и
+  `DashboardMixedFixture` не заканчиваются на `Test`, поэтому обычный прогон и панель
+  тестов их не подхватывают — они запускаются только явными селекторами в тестах панели.

@@ -1010,5 +1010,224 @@ final class WebAssets {
                 });
                 refresh(true);
             })();
+
+            // Панель тестов (dev-режим): опрос /tests/status и отрисовка результатов.
+            (function () {
+                const list = document.getElementById('tests-list');
+                const summary = document.getElementById('tests-summary');
+                const progress = document.getElementById('tests-progress');
+                const progressBar = document.getElementById('tests-progress-bar');
+                const hint = document.getElementById('tests-state-hint');
+                const runButton = document.getElementById('tests-run-button');
+                const globalError = document.getElementById('tests-global-error');
+                if (!list || !summary || !progress || !progressBar || !hint || !runButton || !globalError) {
+                    return;
+                }
+                const STATUS_SYMBOLS = { PENDING: '•', RUNNING: '…', PASSED: '✓', FAILED: '✕', SKIPPED: '—' };
+                const STATUS_LABELS = {
+                    PENDING: 'Ожидает',
+                    RUNNING: 'Выполняется',
+                    PASSED: 'Пройден',
+                    FAILED: 'Провален',
+                    SKIPPED: 'Пропущен'
+                };
+                const userOpen = new Map();
+                let pollTimer = null;
+                let lastPayload = '';
+
+                function make(tag, className, text) {
+                    const node = document.createElement(tag);
+                    if (className) {
+                        node.className = className;
+                    }
+                    if (text !== undefined && text !== null) {
+                        node.textContent = text;
+                    }
+                    return node;
+                }
+
+                function formatDuration(ms) {
+                    if (typeof ms !== 'number' || ms <= 0) {
+                        return '';
+                    }
+                    if (ms < 1000) {
+                        return ms + ' мс';
+                    }
+                    return (ms / 1000).toFixed(1).replace('.', ',') + ' с';
+                }
+
+                function renderSummary(data) {
+                    summary.replaceChildren();
+                    const stats = [
+                        ['Всего', data.total, 'total'],
+                        ['Успешно', data.passed, 'passed'],
+                        ['Провалено', data.failed, 'failed'],
+                        ['Пропущено', data.skipped, 'skipped']
+                    ];
+                    for (const stat of stats) {
+                        const box = make('div', 'tests-stat tests-stat-' + stat[2]);
+                        box.append(
+                            make('div', 'tests-stat-value', String(stat[1])),
+                            make('div', 'tests-stat-label', stat[0])
+                        );
+                        summary.append(box);
+                    }
+                    summary.hidden = false;
+                }
+
+                function renderClasses(data) {
+                    list.replaceChildren();
+                    if (!data.classes || data.classes.length === 0) {
+                        let text = 'Список тестов появится после запуска.';
+                        if (data.state === 'RUNNING') {
+                            text = 'Поиск тестов…';
+                        } else if (data.state === 'FINISHED') {
+                            text = 'Тесты не найдены — проверьте, что TestDashboardMain запущен с тестовым classpath.';
+                        }
+                        list.append(make('p', 'hint', text));
+                        return;
+                    }
+                    for (const cls of data.classes) {
+                        const tests = cls.tests || [];
+                        let passedCount = 0;
+                        let failedCount = 0;
+                        let skippedCount = 0;
+                        for (const test of tests) {
+                            if (test.status === 'PASSED') {
+                                passedCount++;
+                            } else if (test.status === 'FAILED') {
+                                failedCount++;
+                            } else if (test.status === 'SKIPPED') {
+                                skippedCount++;
+                            }
+                        }
+                        const details = document.createElement('details');
+                        details.className = 'test-class';
+                        details.open = userOpen.has(cls.className)
+                            ? userOpen.get(cls.className)
+                            : failedCount > 0;
+                        details.addEventListener('toggle', () => {
+                            userOpen.set(cls.className, details.open);
+                        });
+
+                        const head = document.createElement('summary');
+                        head.className = 'test-class-head';
+                        const title = make('span', 'test-class-title', cls.displayName || cls.className);
+                        title.title = cls.className || '';
+                        const meta = make('span', 'test-class-meta');
+                        meta.append(make('span', '', 'Пройдено ' + passedCount + ' из ' + tests.length));
+                        if (failedCount > 0) {
+                            meta.append(make('span', 'test-badge test-failed', 'Провалено: ' + failedCount));
+                        } else if (skippedCount > 0) {
+                            meta.append(make('span', 'test-badge test-skipped', 'Пропущено: ' + skippedCount));
+                        }
+                        head.append(title, meta);
+                        details.append(head);
+
+                        const body = make('div', 'test-class-body');
+                        for (const test of tests) {
+                            const status = test.status || 'PENDING';
+                            const item = make('div', 'test-item');
+                            const row = make('div', 'test-row');
+                            const badge = make(
+                                'span',
+                                'test-badge test-' + status.toLowerCase(),
+                                (STATUS_SYMBOLS[status] || '') + ' ' + (STATUS_LABELS[status] || status)
+                            );
+                            const name = make('span', 'test-name', test.displayName || test.name || '');
+                            const duration = make('span', 'test-duration', formatDuration(test.durationMs));
+                            row.append(badge, name, duration);
+                            item.append(row);
+                            if (test.message) {
+                                const errorBox = document.createElement('details');
+                                errorBox.className = 'test-error';
+                                const caption = make('summary', '', status === 'FAILED' ? 'Ошибка' : 'Подробности');
+                                const pre = make('pre', '', test.message);
+                                errorBox.append(caption, pre);
+                                item.append(errorBox);
+                            }
+                            body.append(item);
+                        }
+                        details.append(body);
+                        list.append(details);
+                    }
+                }
+
+                function render(data) {
+                    const state = data.state || 'NEVER_RUN';
+                    const done = (data.passed || 0) + (data.failed || 0) + (data.skipped || 0);
+                    globalError.hidden = true;
+                    globalError.textContent = '';
+                    if (data.error) {
+                        globalError.hidden = false;
+                        globalError.textContent = data.error;
+                    }
+                    if (state === 'RUNNING') {
+                        const total = data.total || 0;
+                        const percent = total > 0 ? Math.min(100, Math.round(done * 100 / total)) : 0;
+                        progress.hidden = false;
+                        progressBar.style.width = percent + '%';
+                        progress.setAttribute('aria-valuenow', String(percent));
+                        hint.textContent = total > 0
+                            ? 'Выполняется: ' + done + ' из ' + total + ' тестов.'
+                            : 'Подготовка списка тестов…';
+                        runButton.disabled = true;
+                        runButton.textContent = 'Идёт выполнение…';
+                        renderSummary(data);
+                    } else if (state === 'FINISHED') {
+                        progress.hidden = true;
+                        progressBar.style.width = '0%';
+                        progress.setAttribute('aria-valuenow', '0');
+                        runButton.disabled = false;
+                        runButton.textContent = 'Запустить все тесты';
+                        let text = 'Прогон завершён: пройдено ' + (data.passed || 0)
+                            + ' из ' + (data.total || 0);
+                        if (data.failed > 0) {
+                            text += ', провалено ' + data.failed;
+                        }
+                        if (data.skipped > 0) {
+                            text += ', пропущено ' + data.skipped;
+                        }
+                        hint.textContent = (data.total || 0) > 0 ? text + '.' : 'Тесты не найдены.';
+                        renderSummary(data);
+                    } else {
+                        progress.hidden = true;
+                        progressBar.style.width = '0%';
+                        progress.setAttribute('aria-valuenow', '0');
+                        runButton.disabled = false;
+                        runButton.textContent = 'Запустить все тесты';
+                        hint.textContent = 'Тесты ещё не запускались — нажмите кнопку.';
+                        summary.replaceChildren();
+                        summary.hidden = true;
+                    }
+                    renderClasses(data);
+                }
+
+                async function loadStatus() {
+                    pollTimer = null;
+                    try {
+                        const response = await fetch('/tests/status', { cache: 'no-store' });
+                        if (!response.ok) {
+                            throw new Error('HTTP ' + response.status);
+                        }
+                        const data = await response.json();
+                        const serialized = JSON.stringify(data);
+                        if (serialized !== lastPayload) {
+                            lastPayload = serialized;
+                            render(data);
+                        }
+                        if (data.state === 'RUNNING') {
+                            pollTimer = setTimeout(loadStatus, 500);
+                        }
+                    } catch (error) {
+                        globalError.hidden = false;
+                        globalError.textContent = 'Не удалось получить состояние тестов: '
+                            + (error && error.message ? error.message : String(error));
+                        pollTimer = setTimeout(loadStatus, 2000);
+                    }
+                }
+
+                loadStatus();
+            })();
         """;
 }

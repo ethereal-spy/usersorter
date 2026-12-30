@@ -48,12 +48,305 @@ final class PageRenderer {
                 font-size: 12px;
                 color: var(--muted);
             }
+
+            /* ---------- Вкладки разделов (dev-режим с тестами) ---------- */
+
+            .page-tabs { position: relative; }
+
+            .page-tab-labels {
+                display: inline-flex;
+                gap: 4px;
+                padding: 4px;
+                margin-bottom: 18px;
+                background: var(--surface-3);
+                border-radius: 11px;
+                transition: background-color 0.2s ease;
+            }
+
+            .page-tab-label {
+                padding: 8px 18px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--muted);
+                cursor: pointer;
+                user-select: none;
+                transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+            }
+
+            .page-tab-label:hover { color: var(--label-strong); }
+
+            #view-app:checked ~ .page-tab-labels label[for="view-app"],
+            #view-tests:checked ~ .page-tab-labels label[for="view-tests"] {
+                background: var(--surface);
+                color: var(--primary);
+                box-shadow: var(--shadow-pill);
+            }
+
+            #view-app:focus-visible ~ .page-tab-labels label[for="view-app"],
+            #view-tests:focus-visible ~ .page-tab-labels label[for="view-tests"] {
+                outline: 2px solid var(--focus-outline);
+                outline-offset: 2px;
+            }
+
+            .page-panel { display: none; }
+
+            #view-app:checked ~ .page-panels .page-panel-app,
+            #view-tests:checked ~ .page-panels .page-panel-tests {
+                display: block;
+            }
+
+            /* ---------- Панель тестов ---------- */
+
+            .btn:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+                transform: none;
+                filter: none;
+            }
+
+            .tests-toolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                flex-wrap: wrap;
+                margin-bottom: 16px;
+            }
+
+            .tests-toolbar form { margin: 0; }
+            .tests-toolbar .hint { margin: 0; flex: 1 1 240px; }
+
+            .tests-progress {
+                height: 8px;
+                margin-bottom: 16px;
+                border-radius: 999px;
+                background: var(--surface-3);
+                overflow: hidden;
+            }
+
+            .tests-progress-bar {
+                width: 0;
+                height: 100%;
+                border-radius: inherit;
+                background: linear-gradient(135deg, #5561e6, #6c5ce7);
+                transition: width 0.2s ease;
+            }
+
+            .tests-summary {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 12px;
+                margin-bottom: 18px;
+            }
+
+            .tests-stat {
+                padding: 12px 14px;
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                background: var(--surface-2);
+            }
+
+            .tests-stat-value {
+                font-size: 22px;
+                font-weight: 800;
+                line-height: 1.1;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .tests-stat-label {
+                margin-top: 4px;
+                font-size: 12px;
+                color: var(--muted);
+            }
+
+            .tests-stat-passed .tests-stat-value { color: var(--success); }
+            .tests-stat-failed .tests-stat-value { color: var(--danger); }
+            .tests-stat-skipped .tests-stat-value { color: var(--muted); }
+
+            .tests-error {
+                margin: 0 0 16px;
+                padding: 12px 14px;
+                border: 1px solid var(--danger-border);
+                border-radius: 12px;
+                background: var(--danger-bg);
+                color: var(--danger-text);
+                font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+                font-size: 12px;
+                line-height: 1.5;
+                white-space: pre-wrap;
+                word-break: break-word;
+                max-height: 260px;
+                overflow: auto;
+            }
+
+            .tests-list {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .tests-list > .hint { margin: 0; }
+
+            .test-class {
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                background: var(--surface-2);
+                overflow: hidden;
+            }
+
+            .test-class-head {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 11px 14px;
+                cursor: pointer;
+                user-select: none;
+                list-style: none;
+                transition: background-color 0.15s;
+            }
+
+            .test-class-head::-webkit-details-marker { display: none; }
+
+            .test-class-head:hover { background: var(--surface-hover); }
+
+            .test-class-head::before {
+                content: "▸";
+                flex: none;
+                color: var(--muted);
+                font-size: 12px;
+            }
+
+            .test-class[open] > .test-class-head::before { content: "▾"; }
+
+            .test-class-title {
+                flex: 1;
+                min-width: 0;
+                font-size: 13.5px;
+                font-weight: 700;
+                overflow-wrap: anywhere;
+            }
+
+            .test-class-meta {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 8px;
+                flex-wrap: wrap;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--muted);
+                white-space: nowrap;
+            }
+
+            .test-class-body {
+                border-top: 1px solid var(--border);
+                background: var(--card);
+            }
+
+            .test-item { border-bottom: 1px solid var(--row-border); }
+            .test-item:last-child { border-bottom: 0; }
+
+            .test-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 9px 14px;
+            }
+
+            .test-badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                min-width: 108px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                border: 1px solid transparent;
+                font-size: 11.5px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .test-passed {
+                background: var(--success-bg);
+                color: var(--success-text);
+                border-color: var(--success-border);
+            }
+
+            .test-failed {
+                background: var(--danger-bg);
+                color: var(--danger-text);
+                border-color: var(--danger-border);
+            }
+
+            .test-skipped,
+            .test-pending {
+                background: var(--surface-3);
+                color: var(--muted);
+                border-color: var(--border);
+            }
+
+            .test-running {
+                background: var(--primary-soft);
+                color: var(--primary-strong);
+                border-color: var(--border);
+            }
+
+            .test-name {
+                flex: 1;
+                min-width: 0;
+                font-size: 13.5px;
+                overflow-wrap: anywhere;
+            }
+
+            .test-duration {
+                flex: none;
+                font-size: 12px;
+                color: var(--muted);
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+
+            .test-error { padding: 0 14px 10px; }
+
+            .test-error summary {
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--muted);
+            }
+
+            .test-error pre {
+                margin: 8px 0 0;
+                padding: 10px 12px;
+                border-radius: 10px;
+                background: var(--code-bg);
+                color: var(--code-text);
+                font-size: 12px;
+                line-height: 1.45;
+                white-space: pre-wrap;
+                word-break: break-word;
+                max-height: 240px;
+                overflow: auto;
+            }
+
+            @media (max-width: 640px) {
+                .tests-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                .test-row { flex-wrap: wrap; }
+                .test-badge { min-width: 0; }
+                .test-name { flex-basis: 100%; order: 3; }
+            }
             """;
 
     private PageRenderer() {
     }
 
     static String render(Snapshot snapshot, String error) {
+        return render(snapshot, error, null, false);
+    }
+
+    static String render(Snapshot snapshot, String error, TestDashboard.Snapshot tests, boolean testsTabActive) {
         StringBuilder html = new StringBuilder(32_000);
         html.append("""
                 <!DOCTYPE html>
@@ -78,12 +371,21 @@ final class PageRenderer {
                 """);
         appendTopbar(html, snapshot);
         appendAlert(html, snapshot.flash(), error);
+        boolean showTests = tests != null;
+        if (showTests) {
+            appendPageTabs(html, testsTabActive);
+        }
         appendLoadCard(html, snapshot.files(), snapshot.activeTab(), snapshot.manualDraft());
         appendCollectionCard(html, snapshot.users());
         appendSortCard(html, snapshot.sort());
         appendSaveCard(html, snapshot.sort() != null && !snapshot.users().isEmpty());
         html.append("                    </div>\n");
         appendCountCard(html, snapshot.count());
+        if (showTests) {
+            html.append("                        </div>\n");
+            appendTestsPanel(html, tests);
+            html.append("                    </div>\n                </div>\n");
+        }
         html.append("""
                     <footer class="footer">
                         User Sorter · учебный проект · Java 17 · работает без сторонних библиотек
@@ -98,6 +400,74 @@ final class PageRenderer {
                 </html>
                 """);
         return html.toString();
+    }
+
+    private static void appendPageTabs(StringBuilder html, boolean testsTabActive) {
+        html.append("            <div class=\"page-tabs\">\n")
+                .append("                <input class=\"tab-input\" type=\"radio\" name=\"page-view\" id=\"view-app\"")
+                .append(testsTabActive ? "" : " checked")
+                .append(">\n")
+                .append("                <input class=\"tab-input\" type=\"radio\" name=\"page-view\" id=\"view-tests\"")
+                .append(testsTabActive ? " checked" : "")
+                .append(">\n")
+                .append("""
+                                    <div class="page-tab-labels" role="tablist" aria-label="Разделы приложения">
+                                        <label class="page-tab-label" id="view-app-label" for="view-app">Приложение</label>
+                                        <label class="page-tab-label" id="view-tests-label" for="view-tests">Тесты</label>
+                                    </div>
+                                    <div class="page-panels">
+                                        <div class="page-panel page-panel-app" role="tabpanel" aria-labelledby="view-app-label">
+                        """);
+    }
+
+    private static void appendTestsPanel(StringBuilder html, TestDashboard.Snapshot tests) {
+        String initialHint;
+        if (tests.state() == TestDashboard.State.RUNNING) {
+            initialHint = "Тесты выполняются…";
+        } else if (tests.state() == TestDashboard.State.FINISHED) {
+            initialHint = "Загрузка результатов…";
+        } else {
+            initialHint = "Тесты ещё не запускались — нажмите кнопку.";
+        }
+        html.append("""
+                                        <div class="page-panel page-panel-tests" role="tabpanel" aria-labelledby="view-tests-label">
+                                            <section class="card tests-card" aria-labelledby="tests-title">
+                                                <div class="card-head">
+                                                    <div>
+                                                        <h2 id="tests-title">Тесты</h2>
+                                                        <p class="card-sub">JUnit 5 · запуск из веб-интерфейса в dev-режиме</p>
+                                                    </div>
+                                                    <span class="count-badge">JUnit 5</span>
+                                                </div>
+
+                                                <div class="tests-toolbar">
+                                                    <form method="post" action="/tests/run" id="tests-run-form">
+                                                        <button class="btn btn-primary" id="tests-run-button" type="submit">Запустить все тесты</button>
+                                                    </form>
+                """);
+        html.append("                                                <p class=\"hint\" id=\"tests-state-hint\">")
+                .append(escape(initialHint))
+                .append("</p>\n");
+        html.append("""
+                                                </div>
+
+                                                <div class="tests-progress" id="tests-progress" role="progressbar"
+                                                     aria-label="Выполнение тестов" aria-valuemin="0" aria-valuemax="100"
+                                                     aria-valuenow="0" hidden>
+                                                    <div class="tests-progress-bar" id="tests-progress-bar"></div>
+                                                </div>
+
+                                                <div class="tests-summary" id="tests-summary" aria-live="polite"></div>
+                                                <pre class="tests-error" id="tests-global-error" hidden></pre>
+                                                <div class="tests-list" id="tests-list">
+                                                    <p class="hint">Загрузка списка тестов…</p>
+                                                </div>
+
+                                                <p class="hint">Запуск доступен только в dev-режиме через <code>TestDashboardMain</code>;
+                                                    обычный запуск <code>WebMain</code> эту вкладку не показывает.</p>
+                                            </section>
+                                        </div>
+                """);
     }
 
     private static void appendTopbar(StringBuilder html, Snapshot snapshot) {
