@@ -10,6 +10,7 @@ import ru.project.usersorter.model.User;
 import java.io.EOFException;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -85,8 +86,18 @@ class FileUserDataSourceTest {
     }
 
     @Test
-    void shouldPropagateFileReadError() {
-        FileUserDataSource input = new FileUserDataSource(directory.resolve("missing.txt"));
-        assertThrows(IOException.class, () -> input.load(1));
+    void shouldExplainMissingFileAndPreserveCause() {
+        Path path = directory.resolve("-");
+        FileUserDataSource input = new FileUserDataSource(path);
+        IOException error = assertThrows(IOException.class, () -> input.load(1));
+
+        assertEquals("Файл не найден: " + path, error.getMessage());
+        assertInstanceOf(NoSuchFileException.class, error.getCause());
+    }
+
+    @Test
+    void shouldReadExistingFileNamedHyphen() throws IOException {
+        Path path = Files.writeString(directory.resolve("-"), "7;Иван;ivan@example.org");
+        assertEquals(7, new FileUserDataSource(path).load(1).get(0).getId());
     }
 }
